@@ -17,6 +17,13 @@
 .navBtn{flex:1;background:transparent;color:#667781;font-size:13px;padding:6px 2px;border-radius:14px}
 .navBtn span{display:block;font-size:22px}
 .navBtn.on{color:#00a884;background:#d9fdd3}
+#callScreen{position:fixed;inset:0;background:#0b141a;color:#fff;z-index:90;display:flex;flex-direction:column;align-items:center;padding:54px 22px 38px;text-align:center}
+#callAv{width:132px;height:132px;border-radius:50%;background:#00a884;display:flex;align-items:center;justify-content:center;font-size:54px;font-weight:bold;margin:34px 0 20px;overflow:hidden}
+#callAv img{width:100%;height:100%;object-fit:cover}
+#callName{font-size:30px;font-weight:bold}
+#callState{color:#aebac1;margin-top:9px;font-size:17px}
+.callBtns{margin-top:auto;display:flex;gap:34px;align-items:center}
+.callRound{width:68px;height:68px;border-radius:50%;font-size:29px;display:flex;align-items:center;justify-content:center}
 #infoBox img{width:100%;border-radius:10px;margin:6px 0}
 #dialog{z-index:80}
 #dialogBox{padding:22px;border-radius:22px}
@@ -39,6 +46,18 @@ body.dark{background:#0b141a;color:#e9edef}body.dark header,body.dark .card,body
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script></head><body>
 <div id="notif" onclick="openNotif()"><b id="notifTitle">LetVibes</b><div id="notifText" class="prev" style="color:#d1d7db"></div></div>
 <div id="toast"></div>
+<audio id="remoteAudio" autoplay playsinline></audio>
+<div id="callScreen" class="h">
+<div style="color:#aebac1">LetVibes voice call</div>
+<div id="callAv">?</div>
+<div id="callName"></div>
+<div id="callState"></div>
+<div class="callBtns">
+<button id="muteBtn" class="callRound h" onclick="toggleMuteCall()" style="background:#2a3942">🎤</button>
+<button id="rejectBtn" class="callRound h" onclick="rejectCall()" style="background:#f15c6d">📞</button>
+<button id="acceptBtn" class="callRound h" onclick="acceptCall()" style="background:#25d366">📞</button>
+<button id="endBtn" class="callRound h" onclick="endCall()" style="background:#f15c6d">📞</button>
+</div></div>
 <div id="dialog" class="modal h"><div class="box" id="dialogBox">
 <h3 id="dialogTitle"></h3>
 <input id="dialogInput">
@@ -100,7 +119,7 @@ body.dark{background:#0b141a;color:#e9edef}body.dark header,body.dark .card,body
 <div id="fwdBottom" class="h"><div class="mid"><b id="fwdNames"></b><div class="prev" id="fwdPreview"></div></div>
 <button class="round" onclick="sendForward()">➤</button></div>
 </div>
-<div id="chat" class="h"><header><button onclick="back()" style="background:transparent;color:inherit;font-size:20px;padding:4px">←</button><div id="headAv" class="av" onclick="headClick()">?</div><div style="flex:1;min-width:0" onclick="viewContact()"><b id="title"></b><div id="sub"></div></div><button class="dots" onclick="toggleChatMenu()">⋮</button></header><div id="msgs" onscroll="closeMenu()"></div>
+<div id="chat" class="h"><header><button onclick="back()" style="background:transparent;color:inherit;font-size:20px;padding:4px">←</button><div id="headAv" class="av" onclick="headClick()">?</div><div style="flex:1;min-width:0" onclick="viewContact()"><b id="title"></b><div id="sub"></div></div><button id="chatCallBtn" class="dots h" onclick="callFromChat()">📞</button><button class="dots" onclick="toggleChatMenu()">⋮</button></header><div id="msgs" onscroll="closeMenu()"></div>
 <div id="emojiBar" class="h"></div>
 <div id="replyBar" class="h"><div style="flex:1;min-width:0"><b id="replyName" style="color:#00a884;font-size:13px"></b><div id="replyText" class="prev"></div></div><button onclick="cancelBar()" style="background:transparent;color:inherit;font-size:18px">✕</button></div>
 <div id="readOnly" class="h" style="text-align:center;padding:14px;color:#667781">Only @oladele can post here</div>
@@ -148,6 +167,7 @@ body.dark{background:#0b141a;color:#e9edef}body.dark header,body.dark .card,body
 firebase.initializeApp({apiKey:"AIzaSyB0PZxUfSikzWPwA88eoJTl7v0KEmODemw",authDomain:"letvibes-f21dd.firebaseapp.com",projectId:"letvibes-f21dd",appId:"1:9482536274:web:2e2e65c7cc3d187110668b"});
 var ADMIN="oladele";
 var auth=firebase.auth(),db=firebase.firestore(),sign=true,me="",uid="",room="",users=[],groups=[],reqs=[],friends=[],all=[],stats=[],typers=[],calls=[],sel=null,rec=null,chunks=[],typeTimer=null,replyTo=null,curStatus=null,seenIds=null,callSeen=null,notifRoom="",notifTitle="",audioCtx=null,dialogCb=null,editingId=null,toastTimer=null,fwdSel=[],fwdItems=[];
+var pc=null,localStream=null,currentCallId=null,incomingCall=null,callRole="",callUnsubs=[],pendingCandidates=[],callTimerInt=null,callStart=0,ringInt=null,callMuted=false;
 db.enablePersistence({synchronizeTabs:true}).catch(function(){});
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
 function $(i){return document.getElementById(i)}
@@ -264,7 +284,7 @@ s.forEach(function(d){var x=d.data();x.id=d.id;calls.push(x)});
 calls.sort(function(a,b){return ts(b)-ts(a)});
 if(callSeen===null){callSeen={};calls.forEach(function(c){callSeen[c.id]=1})}
 else calls.forEach(function(c){if(!callSeen[c.id]){callSeen[c.id]=1;
-if(c.to==uid){beep();toast("📞 Incoming call from @"+c.fromName)}}});
+if(c.to==uid&&c.status=="ringing"&&!currentCallId)showIncoming(c)}});
 drawCalls()});
 db.collection("messages").onSnapshot(function(s){all=[];s.forEach(function(d){var x=d.data();x.id=d.id;all.push(x)});
 all.sort(function(a,b){return ts(a)-ts(b)});
@@ -341,12 +361,115 @@ h+='<div class="sec">Recent calls</div>';
 h+=calls.length?calls.slice(0,30).map(function(c){
 var incoming=c.to==uid,name=incoming?c.fromName:c.toName;
 var when=c.createdAt?new Date(c.createdAt.seconds*1000).toLocaleString([],{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"}):"";
-return '<div class="item"><div class="av">'+(name||"?")[0].toUpperCase()+'</div><div class="mid"><b>@'+name+'</b><div class="prev">'+(incoming?"Incoming":"Outgoing")+' • '+when+'</div></div><span>📞</span></div>'}).join("")
+return '<div class="item"><div class="av">'+(name||"?")[0].toUpperCase()+'</div><div class="mid"><b>@'+name+'</b><div class="prev">'+(incoming?"Incoming":"Outgoing")+(c.status?" • "+c.status:"")+' • '+when+'</div></div><span>📞</span></div>'}).join("")
 :'<div class="item"><div class="mid">No calls yet</div></div>';
 $("callsList").innerHTML=h}
-function callUser(to,name){
-db.collection("calls").add({from:uid,fromName:me,to:to,toName:name,users:[uid,to],createdAt:firebase.firestore.FieldValue.serverTimestamp()});
-toast("Calling @"+name+"... real voice coming soon")}
+function callFromChat(){var o=otherUser();if(o)callUser(o.uid,o.username)}
+function setCallUI(name,state,mode){
+var u=users.find(function(x){return x.username==name});
+$("callAv").innerHTML=u&&u.photoUrl&&!u.hidePhoto?'<img src="'+u.photoUrl+'">':(name||"?")[0].toUpperCase();
+$("callName").innerText="@"+name;
+$("callState").innerText=state;
+$("acceptBtn").classList.toggle("h",mode!="incoming");
+$("rejectBtn").classList.toggle("h",mode!="incoming");
+$("endBtn").classList.toggle("h",mode=="incoming");
+$("muteBtn").classList.toggle("h",mode!="active");
+$("muteBtn").innerText=callMuted?"🔇":"🎤";
+$("callScreen").classList.remove("h")}
+function startRing(){stopRing();beep();ringInt=setInterval(beep,1800)}
+function stopRing(){if(ringInt)clearInterval(ringInt);ringInt=null}
+function startCallTimer(){if(callTimerInt)return;callStart=Date.now();
+callTimerInt=setInterval(function(){
+var s=Math.floor((Date.now()-callStart)/1000);
+$("callState").innerText=Math.floor(s/60)+":"+("0"+(s%60)).slice(-2)},500)}
+function cleanupCall(msg){
+stopRing();if(callTimerInt)clearInterval(callTimerInt);callTimerInt=null;
+callUnsubs.forEach(function(u){try{u()}catch(e){}});callUnsubs=[];
+if(pc){try{pc.close()}catch(e){}pc=null}
+if(localStream){localStream.getTracks().forEach(function(t){t.stop()});localStream=null}
+$("remoteAudio").srcObject=null;
+currentCallId=null;incomingCall=null;callRole="";pendingCandidates=[];callMuted=false;
+$("callScreen").classList.add("h");
+if(msg)toast(msg);drawCalls()}
+function setupPc(callRef,role){
+pc=new RTCPeerConnection({iceServers:[
+{urls:"stun:stun.l.google.com:19302"},
+{urls:"stun:stun1.l.google.com:19302"}]});
+localStream.getTracks().forEach(function(t){pc.addTrack(t,localStream)});
+pc.ontrack=function(e){$("remoteAudio").srcObject=e.streams[0];
+$("remoteAudio").play().catch(function(){})};
+pc.onicecandidate=function(e){if(e.candidate){
+callRef.collection(role=="caller"?"callerCandidates":"calleeCandidates")
+.add(e.candidate.toJSON())}};
+pc.onconnectionstatechange=function(){if(!pc)return;
+if(pc.connectionState=="connected"){stopRing();startCallTimer();
+$("muteBtn").classList.remove("h")}
+if(pc.connectionState=="failed")cleanupCall("Call failed. Try same WiFi first");
+if(pc.connectionState=="disconnected")$("callState").innerText="Reconnecting..."};
+var other=role=="caller"?"calleeCandidates":"callerCandidates";
+var unsub=callRef.collection(other).onSnapshot(function(s){
+s.docChanges().forEach(function(ch){if(ch.type=="added"){
+var cand=new RTCIceCandidate(ch.doc.data());
+if(pc&&pc.remoteDescription)pc.addIceCandidate(cand).catch(function(){});
+else pendingCandidates.push(cand)}})});
+callUnsubs.push(unsub)}
+function flushCandidates(){pendingCandidates.forEach(function(c){
+if(pc)pc.addIceCandidate(c).catch(function(){})});pendingCandidates=[]}
+async function callUser(to,name){
+if(currentCallId)return toast("Already in a call");
+if(!navigator.mediaDevices||!window.RTCPeerConnection)return toast("Calls not supported on this browser");
+try{
+setCallUI(name,"Calling...","calling");
+localStream=await navigator.mediaDevices.getUserMedia({audio:true,video:false});
+var callRef=db.collection("calls").doc();
+currentCallId=callRef.id;callRole="caller";
+setupPc(callRef,"caller");
+var offer=await pc.createOffer();
+await pc.setLocalDescription(offer);
+await callRef.set({from:uid,fromName:me,to:to,toName:name,users:[uid,to],
+type:"voice",status:"ringing",
+offer:{type:offer.type,sdp:offer.sdp},
+createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+var unsub=callRef.onSnapshot(async function(doc){
+var d=doc.data();if(!d)return;
+if(d.answer&&pc&&!pc.currentRemoteDescription){
+await pc.setRemoteDescription(new RTCSessionDescription(d.answer));
+flushCandidates();$("callState").innerText="Connecting..."}
+if(d.status=="rejected")cleanupCall("Call rejected");
+if(d.status=="ended"&&currentCallId)cleanupCall("Call ended")});
+callUnsubs.push(unsub);
+}catch(e){cleanupCall("Allow microphone permission")}}
+function showIncoming(c){incomingCall=c;currentCallId=c.id;callRole="callee";
+setCallUI(c.fromName,"Incoming voice call","incoming");startRing();
+var callRef=db.collection("calls").doc(c.id);
+var unsub=callRef.onSnapshot(function(doc){var d=doc.data();
+if(d&&(d.status=="ended"||d.status=="rejected")&&incomingCall)cleanupCall("Call ended")});
+callUnsubs.push(unsub)}
+async function acceptCall(){
+if(!incomingCall)return;
+var c=incomingCall;incomingCall=null;stopRing();
+try{
+setCallUI(c.fromName,"Connecting...","active");
+localStream=await navigator.mediaDevices.getUserMedia({audio:true,video:false});
+var callRef=db.collection("calls").doc(c.id);
+setupPc(callRef,"callee");
+var doc=await callRef.get();var d=doc.data();
+await pc.setRemoteDescription(new RTCSessionDescription(d.offer));
+flushCandidates();
+var answer=await pc.createAnswer();
+await pc.setLocalDescription(answer);
+await callRef.update({answer:{type:answer.type,sdp:answer.sdp},status:"accepted"});
+}catch(e){cleanupCall("Allow microphone permission")}}
+function rejectCall(){var id=currentCallId;
+if(id)db.collection("calls").doc(id).update({status:"rejected"}).catch(function(){});
+cleanupCall("Call rejected")}
+function endCall(){var id=currentCallId;
+if(id)db.collection("calls").doc(id).update({status:"ended"}).catch(function(){});
+cleanupCall("Call ended")}
+function toggleMuteCall(){if(!localStream)return;callMuted=!callMuted;
+localStream.getAudioTracks().forEach(function(t){t.enabled=!callMuted});
+$("muteBtn").innerText=callMuted?"🔇":"🎤";
+toast(callMuted?"Muted":"Unmuted")}
 function unblock(id){db.collection("users").doc(uid).update({blocked:firebase.firestore.FieldValue.arrayRemove(id)})}
 function closeHomeMenu(){$("homeMenuWrap").classList.add("h")}
 function toggleHomeMenu(){$("homeMenuWrap").classList.toggle("h")}
@@ -433,6 +556,7 @@ function openC(r,t){room=r;cancelBar();closeMenu();closeChatMenu();closeHomeMenu
 $("title").innerText=t;
 ["home","settings","forwardPage","archivePage","starredPage"].forEach(function(id){$(id).classList.add("h")});
 $("chat").classList.remove("h");
+$("chatCallBtn").classList.toggle("h",!otherUser());
 $("send").style.display=readOnly()?"none":"flex";
 $("readOnly").classList.toggle("h",!readOnly());
 localStorage.setItem("seen_"+uid+"_"+r,Math.floor(Date.now()/1000));renderMsgs();draw();updateSub();updateHead()}
