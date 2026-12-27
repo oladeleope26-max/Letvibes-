@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Letvibes</title>
+<meta name="theme-color" content="#128C4A">
+<style>
+*{box-sizing:border-box;font-family:Arial,sans-serif}body{margin:0;background:#e7f6ec}
+.screen{display:none;max-width:480px;margin:auto;min-height:100vh;background:#fff}
+.active{display:block}
+.header{background:#128C4A;color:#fff;padding:18px;font-size:24px;font-weight:bold}
+.box{padding:24px}input{width:100%;padding:14px;margin:8px 0;border:1px solid #ccc;border-radius:12px;font-size:16px}
+button{width:100%;padding:14px;margin:8px 0;border:0;border-radius:12px;background:#128C4A;color:#fff;font-size:16px;font-weight:bold}
+.link{color:#128C4A;text-align:center;cursor:pointer}
+.chat{display:flex;gap:12px;padding:16px;border-bottom:1px solid #eee;cursor:pointer}
+.avatar{width:50px;height:50px;border-radius:50%;background:#128C4A;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:20px}
+#messages{padding:16px;height:65vh;overflow:auto;background:#e7f6ec}
+.msg{max-width:75%;padding:10px 14px;margin:8px 0;border-radius:16px;background:#fff}
+.me{margin-left:auto;background:#c8f7d4}
+.sendbar{display:flex;gap:8px;padding:10px}.sendbar input{flex:1}.sendbar button{width:80px}
+</style>
+</head>
+<body>
+
+<div id="auth" class="screen active">
+<div class="header">Letvibes</div>
+<div class="box">
+<h2 id="authTitle">Create account</h2>
+<input id="name" placeholder="Display name">
+<input id="username" placeholder="Username e.g. oladele">
+<input id="password" type="password" placeholder="Password">
+<button onclick="auth()">Sign Up</button>
+<p class="link" onclick="toggleAuth()">Already have account? Login</p>
+</div>
+</div>
+
+<div id="home" class="screen">
+<div class="header">Letvibes</div>
+<div id="chatList"></div>
+</div>
+
+<div id="room" class="screen">
+<div class="header"><span onclick="show('home')" style="cursor:pointer">← </span><span id="roomName"></span></div>
+<div id="messages"></div>
+<div class="sendbar">
+<input id="text" placeholder="Message">
+<button onclick="send()">Send</button>
+</div>
+</div>
+
+<script>
+let mode='signup',current='';
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById(id).classList.add('active')}
+function toggleAuth(){mode=mode=='signup'?'login':'signup';document.getElementById('authTitle').innerText=mode=='signup'?'Create account':'Login';document.getElementById('name').style.display=mode=='signup'?'block':'none'}
+function auth(){
+ let u=username.value.trim().toLowerCase(),p=password.value.trim(),n=name.value.trim();
+ if(!u||!p)return alert('Enter username and password');
+ if(mode=='signup'){localStorage.setItem('lv_user',JSON.stringify({n,u,p}))}
+ else{let s=JSON.parse(localStorage.getItem('lv_user')||'{}');if(s.u!=u||s.p!=p)return alert('Wrong username or password')}
+ loadChats();show('home');
+}
+function loadChats(){
+ let friends=[['Family Group','Welcome to Letvibes'],['Mum','Hello
