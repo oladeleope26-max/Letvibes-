@@ -1,93 +1,87 @@
 <!DOCTYPE html>
-<html lang="en">
-<head>
+<html><head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>LetVibes</title>
 <style>
-*{box-sizing:border-box;font-family:Arial,sans-serif}
+*{box-sizing:border-box;font-family:Arial}
 body{margin:0;background:#0b141a;color:#e9edef;height:100dvh}
 .hidden{display:none!important}
 #auth{height:100%;display:flex;align-items:center;justify-content:center;padding:20px}
 .card{background:#111b21;padding:28px;border-radius:16px;width:100%;max-width:380px;text-align:center}
 .logo{font-size:36px;font-weight:bold;color:#00a884}
-input{width:100%;padding:14px;margin:8px 0;border:0;border-radius:10px;background:#202c33;color:white;font-size:16px}
-button{padding:14px;border:0;border-radius:10px;background:#00a884;color:white;font-weight:bold;cursor:pointer}
-.card button{width:100%;margin-top:8px}
-.link{color:#00a884;cursor:pointer;margin-top:16px}
+input{width:100%;padding:14px;margin:8px 0;border:0;border-radius:10px;background:#202c33;color:#fff;font-size:16px}
+button{padding:14px;border:0;border-radius:10px;background:#00a884;color:#fff;font-weight:bold}
+.card button{width:100%}
+.link{color:#00a884;margin-top:16px}
 #app{height:100%;display:flex;flex-direction:column}
-header{background:#202c33;padding:14px 16px;display:flex;justify-content:space-between;align-items:center}
-#online{font-size:13px;color:#8696a0;padding:8px 16px;background:#111b21;white-space:nowrap;overflow:auto}
+header{background:#202c33;padding:14px;display:flex;justify-content:space-between;align-items:center}
+#online{font-size:13px;color:#8696a0;padding:8px 16px;background:#111b21;overflow:auto;white-space:nowrap}
 #msgs{flex:1;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:8px}
-.msg{max-width:78%;padding:9px 12px;border-radius:10px;background:#202c33;align-self:flex-start;word-wrap:break-word}
+.msg{max-width:78%;padding:9px 12px;border-radius:10px;background:#202c33;align-self:flex-start}
 .me{background:#005c4b;align-self:flex-end}
 .name{font-size:12px;color:#00a884;font-weight:bold}
 #send{display:flex;gap:8px;padding:10px;background:#202c33}
 #send input{margin:0}
 </style>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 </head>
 <body>
-<div id="auth">
-  <div class="card">
-    <div class="logo">LetVibes</div>
-    <p id="modeText">Create account</p>
-    <input id="username" placeholder="Username">
-    <input id="password" type="password" placeholder="Password">
-    <button id="authBtn" type="button">Sign Up</button>
-    <div class="link" id="toggle">Already have account? Login</div>
-    <p id="error" style="color:#f15c6d"></p>
-  </div>
-</div>
+<div id="auth"><div class="card">
+<div class="logo">LetVibes</div><p id="modeText">Create account</p>
+<input id="username" placeholder="Username">
+<input id="password" type="password" placeholder="Password">
+<button onclick="doAuth()" id="authBtn">Sign Up</button>
+<div class="link" onclick="toggleMode()" id="toggle">Already have account? Login</div>
+<p id="error" style="color:#f15c6d"></p>
+</div></div>
 
 <div id="app" class="hidden">
-  <header><b>LetVibes</b><span id="me"></span><button id="logout">Logout</button></header>
-  <div id="online">Online: </div>
-  <div id="msgs"></div>
-  <form id="send"><input id="text" placeholder="Message" autocomplete="off"><button>Send</button></form>
+<header><b>LetVibes</b><span id="me"></span><button onclick="logout()">Logout</button></header>
+<div id="online">Online:</div><div id="msgs"></div>
+<form id="send" onsubmit="sendMsg(event)"><input id="text" placeholder="Message"><button>Send</button></form>
 </div>
 
-<script type="module">
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore, collection, addDoc, query, orderBy, limit, onSnapshot, doc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-
-const firebaseConfig = {
-  apiKey: "AIzaSyB0PZxUfSikzWPwA88eoJTl7v0KEmODemw",
-  authDomain: "letvibes-f21dd.firebaseapp.com",
-  projectId: "letvibes-f21dd",
-  storageBucket: "letvibes-f21dd.firebasestorage.app",
-  messagingSenderId: "9482536274",
-  appId: "1:9482536274:web:2e2e65c7cc3d187110668b"
-};
-
-const app = initializeApp(firebaseConfig);
-const auth = getAuth(app);
-const db = getFirestore(app);
-let signup = true, myName = "", listening = false;
-const $ = id => document.getElementById(id);
-window.onerror = e => $("error").textContent = e;
-
-$("toggle").onclick = () => {
-  signup = !signup;
-  $("authBtn").textContent = signup ? "Sign Up" : "Login";
-  $("modeText").textContent = signup ? "Create account" : "Welcome back";
-  $("toggle").textContent = signup ? "Already have account? Login" : "No account? Sign Up";
-};
-
-$("authBtn").onclick = async () => {
-  $("error").textContent = "Loading...";
-  const u = $("username").value.trim().toLowerCase().replace(/[^a-z0-9_]/g,"");
-  const p = $("password").value;
-  if(u.length < 3) return $("error").textContent = "Username min 3 letters";
-  if(p.length < 6) return $("error").textContent = "Password min 6 characters";
-  try {
-    const email = u + "@letvibes.app";
-    if(signup) {
-      const cred = await createUserWithEmailAndPassword(auth, email, p);
-      await setDoc(doc(db,"users",cred.user.uid), {username:u, online:true, lastSeen:serverTimestamp()});
-    } else {
-      await signInWithEmailAndPassword(auth, email, p);
-    }
-    $("error").textContent = "";
-  } catch(e) { $("error").textContent = e.code +
-    
+<script>
+var firebaseConfig={apiKey:"AIzaSyB0PZxUfSikzWPwA88eoJTl7v0KEmODemw",authDomain:"letvibes-f21dd.firebaseapp.com",projectId:"letvibes-f21dd",storageBucket:"letvibes-f21dd.firebasestorage.app",messagingSenderId:"9482536274",appId:"1:9482536274:web:2e2e65c7cc3d187110668b"};
+firebase.initializeApp(firebaseConfig);
+var auth=firebase.auth(),db=firebase.firestore(),signup=true,myName="",listening=false;
+function $(id){return document.getElementById(id)}
+function toggleMode(){signup=!signup;$("authBtn").innerText=signup?"Sign Up":"Login";$("modeText").innerText=signup?"Create account":"Welcome back";$("toggle").innerText=signup?"Already have account? Login":"No account? Sign Up"}
+function doAuth(){
+ $("error").innerText="Loading...";
+ var u=$("username").value.trim().toLowerCase().replace(/[^a-z0-9_]/g,""),p=$("password").value;
+ if(u.length<3)return $("error").innerText="Username min 3 letters";
+ if(p.length<6)return $("error").innerText="Password min 6 characters";
+ var email=u+"@letvibes.app";
+ var promise=signup?auth.createUserWithEmailAndPassword(email,p):auth.signInWithEmailAndPassword(email,p);
+ promise.then(function(c){return db.collection("users").doc(c.user.uid).set({username:u,online:true},{merge:true})})
+ .catch(function(e){$("error").innerText=e.code+": "+e.message});
+}
+auth.onAuthStateChanged(function(user){
+ if(!user){$("auth").classList.remove("hidden");$("app").classList.add("hidden");return}
+ myName=user.email.split("@")[0];$("me").innerText="@"+myName;
+ $("auth").classList.add("hidden");$("app").classList.remove("hidden");
+ db.collection("users").doc(user.uid).set({username:myName,online:true},{merge:true});
+ if(!listening){listening=true;listen()}
+});
+function listen(){
+ db.collection("messages").orderBy("createdAt").limit(100).onSnapshot(function(snap){
+  $("msgs").innerHTML="";
+  snap.forEach(function(d){var m=d.data(),div=document.createElement("div");
+   div.className="msg"+(m.username==myName?" me":"");
+   div.innerHTML='<div class="name">@'+m.username+'</div><div></div>';
+   div.children[1].innerText=m.text;$("msgs").appendChild(div)});
+  $("msgs").scrollTop=$("msgs").scrollHeight;
+ },function(e){alert(e.message)});
+ db.collection("users").onSnapshot(function(snap){var n=[];
+  snap.forEach(function(d){if(d.data().online)n.push("@"+d.data().username)});
+  $("online").innerText="Online: "+n.join(", ")});
+}
+function sendMsg(e){e.preventDefault();var t=$("text").value.trim();if(!t)return;$("text").value="";
+ db.collection("messages").add({text:t,username:myName,uid:auth.currentUser.uid,createdAt:firebase.firestore.FieldValue.serverTimestamp()})}
+function logout(){db.collection("users").doc(auth.currentUser.uid).set({online:false},{merge:true}).then(function(){auth.signOut()})}
+</script>
+</body></html>
