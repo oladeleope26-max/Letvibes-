@@ -13,7 +13,7 @@
 <div id="statusBar"></div>
 <input id="search" placeholder="🔍 Search exact username to add..." oninput="draw()" style="margin:10px">
 <div id="list"></div></div>
-<div id="chat" class="h"><header><button onclick="back()">←</button><b id="title"></b></header><div id="msgs"></div>
+<div id="chat" class="h"><header><button onclick="back()">←</button><b id="title" style="flex:1"></b><button id="addMem" class="h" onclick="addMember()">+ Member</button></header><div id="msgs"></div>
 <form id="send" onsubmit="send(event)"><label style="font-size:24px">📷<input id="chatPhoto" type="file" accept="image/*" class="h" onchange="sendPhoto()"></label>
 <input id="text" placeholder="Message"><button>Send</button></form></div>
 <input id="statusPhoto" type="file" accept="image/*" class="h" onchange="addStatusPhoto()">
@@ -37,7 +37,7 @@ uid=u.uid;me=u.email.split("@")[0];$("auth").classList.add("h");$("home").classL
 db.collection("users").onSnapshot(function(s){users=[];s.forEach(function(d){var x=d.data();x.uid=d.id;users.push(x)});draw()});
 db.collection("groups").onSnapshot(function(s){groups=[];s.forEach(function(d){var x=d.data();x.id=d.id;groups.push(x)});draw()});
 db.collection("requests").where("to","==",uid).onSnapshot(function(s){reqs=[];s.forEach(function(d){var x=d.data();x.id=d.id;reqs.push(x)});draw()});
-db.collection("friends").where("users","array-contains",uid).onSnapshot(function(s){friends=[];s.forEach(function(d){friends.push(d.data())});draw()});
+db.collection("friends").where("users","array-contains",uid).onSnapshot(function(s){friends=[];s.forEach(function(d){friends.push(d.data())});draw();drawStatus()});
 db.collection("status").onSnapshot(function(s){stats=[];s.forEach(function(d){var x=d.data();x.id=d.id;stats.push(x)});drawStatus()});
 db.collection("messages").onSnapshot(function(s){all=[];s.forEach(function(d){var x=d.data();x.id=d.id;all.push(x)});
 all.sort(function(a,b){return ts(a)-ts(b)});draw();if(room)renderMsgs()})});
@@ -51,21 +51,23 @@ function row(r,title,avatar,btn){var l=lastMsg(r),n=unread(r);
 return '<div class="item" onclick="openC(\''+r+'\',\''+title+'\')">'+avatar+'<div class="mid"><b>'+title+'</b><div class="prev">'+(l?(l.image?"📷 Photo":l.text):"Tap to chat")+'</div></div>'+(btn||'')+(n?'<div class="badge">'+n+'</div>':'')+'</div>'}
 function draw(){if(!uid)return;var q=($("search").value||"").trim().toLowerCase().replace("@","");
 var h=row("global","Global Chat",'<div class="av">G</div>');
-if(groups.length){h+='<div class="sec">Groups</div>';groups.forEach(function(g){h+=row("group_"+g.id,g.name,'<div class="av">'+g.name[0].toUpperCase()+'</div>')})}
+var myGroups=groups.filter(function(g){return g.members&&g.members.indexOf(uid)>-1});
+if(myGroups.length){h+='<div class="sec">My Groups</div>';myGroups.forEach(function(g){h+=row("group_"+g.id,g.name,'<div class="av">'+g.name[0].toUpperCase()+'</div>')})}
 if(reqs.length){h+='<div class="sec">Friend Requests</div>';reqs.forEach(function(r){
 h+='<div class="item"><div class="mid"><b>@'+r.fromName+'</b></div><button onclick="accept(\''+r.id+'\',\''+r.from+'\')">Accept</button></div>'})}
 h+='<div class="sec">My Friends</div>';var any=false;
 users.forEach(function(u){if(u.uid!=uid&&isFriend(u.uid)&&(!q||u.username.indexOf(q)>-1)){any=true;h+=row([uid,u.uid].sort().join("_"),"@"+u.username,av(u))}});
 if(!any)h+='<div class="item"><div class="mid"><small>No friends yet</small></div></div>';
 h+='<div class="sec">Add Friend</div>';
-if(!q)h+='<div class="item"><div class="mid"><small>Search exact username above to find someone</small></div></div>';
+if(!q)h+='<div class="item"><div class="mid"><small>Search exact username above</small></div></div>';
 else{var found=false;
 users.forEach(function(u){if(u.uid!=uid&&!isFriend(u.uid)&&u.username==q){found=true;
 h+=row([uid,u.uid].sort().join("_"),"@"+u.username,av(u),'<button onclick="event.stopPropagation();addF(\''+u.uid+'\',\''+u.username+'\')">Add</button>')}});
-if(!found)h+='<div class="item"><div class="mid"><small>No user with exact username @'+q+'</small></div></div>'}
+if(!found)h+='<div class="item"><div class="mid"><small>No user @'+q+'</small></div></div>'}
 $("list").innerHTML=h}
 function drawStatus(){var h='<div class="st" onclick="document.getElementById(\'statusPhoto\').click()"><div class="av">+</div>My Status</div>';
-stats.slice(-20).forEach(function(s){h+='<div class="st" onclick="viewStatus(\''+s.id+'\')"><div class="av"><img src="'+s.image+'"></div>@'+s.username+'</div>'});
+stats.filter(function(s){return s.uid==uid||isFriend(s.uid)}).slice(-20).forEach(function(s){
+h+='<div class="st" onclick="viewStatus(\''+s.id+'\')"><div class="av"><img src="'+s.image+'"></div>@'+s.username+'</div>'});
 $("statusBar").innerHTML=h}
 function viewStatus(id){var s=stats.find(function(x){return x.id==id});if(s)alert("@"+s.username+"\n"+(s.caption||""))}
 function shrink(file,size,cb){var img=new Image(),r=new FileReader();r.onload=function(){img.src=r.result};
@@ -73,16 +75,23 @@ img.onload=function(){var c=document.createElement("canvas"),w=img.width,h=img.h
 c.width=w*k;c.height=h*k;c.getContext("2d").drawImage(img,0,0,c.width,c.height);cb(c.toDataURL("image/jpeg",0.65))};
 r.readAsDataURL(file)}
 function addStatusPhoto(){var f=$("statusPhoto").files[0];if(!f)return;var cap=prompt("Status caption")||"";
-shrink(f,600,function(data){db.collection("status").add({uid:uid,username:me,image:data,caption:cap,createdAt:firebase.firestore.FieldValue.serverTimestamp()}).then(function(){alert("Status posted")})})}
+shrink(f,600,function(data){db.collection("status").add({uid:uid,username:me,image:data,caption:cap,createdAt:firebase.firestore.FieldValue.serverTimestamp()}).then(function(){alert("Status posted, friends only")})})}
 function addF(to,name){db.collection("requests").doc(uid+"_"+to).set({from:uid,fromName:me,to:to,toName:name}).then(function(){alert("Request sent to @"+name)})}
 function accept(id,from){db.collection("friends").doc([uid,from].sort().join("_")).set({users:[uid,from]})
 .then(function(){db.collection("requests").doc(id).delete()})}
 function openC(r,t){room=r;$("title").innerText=t;$("home").classList.add("h");$("chat").classList.remove("h");
+$("addMem").classList.toggle("h",r.indexOf("group_")!=0);
 localStorage.setItem("seen_"+uid+"_"+r,Math.floor(Date.now()/1000));renderMsgs();draw()}
+function addMember(){var name=(prompt("Friend username to add")||"").trim().toLowerCase().replace("@","");
+var u=users.find(function(x){return x.username==name});
+if(!u)return alert("User not found");
+if(!isFriend(u.uid))return alert("Add @"+name+" as friend first");
+db.collection("groups").doc(room.replace("group_","")).update({members:firebase.firestore.FieldValue.arrayUnion(u.uid)})
+.then(function(){alert("@"+name+" added to group")})}
 function renderMsgs(){$("msgs").innerHTML="";
 all.filter(function(m){return m.room==room}).forEach(function(m){var d=document.createElement("div");
 d.className="msg"+(m.uid==uid?" me":"");
-d.innerHTML='<div class="name">@'+m.username+(m.uid==uid?' <span style="color:#f15c6d">🗑 tap to delete</span>':'')+'</div>'+(m.image?'<img src="'+m.image+'">':'<div></div>');
+d.innerHTML='<div class="name">@'+m.username+(m.uid==uid?' <span style="color:#f15c6d">🗑</span>':'')+'</div>'+(m.image?'<img src="'+m.image+'">':'<div></div>');
 if(!m.image)d.children[1].innerText=m.text;
 if(m.uid==uid)d.onclick=function(){if(confirm("Delete this message?"))db.collection("messages").doc(m.id).delete()};
 $("msgs").appendChild(d)});
@@ -93,7 +102,8 @@ function send(e){e.preventDefault();var t=$("text").value.trim();if(!t)return;$(
 db.collection("messages").add({room:room,text:t,username:me,uid:uid,createdAt:firebase.firestore.FieldValue.serverTimestamp()})}
 function sendPhoto(){var f=$("chatPhoto").files[0];if(!f)return;
 shrink(f,600,function(data){db.collection("messages").add({room:room,image:data,text:"",username:me,uid:uid,createdAt:firebase.firestore.FieldValue.serverTimestamp()})})}
-function grp(){var n=prompt("Group name");if(n)db.collection("groups").add({name:n,createdBy:uid})}
+function grp(){var n=prompt("Group name");if(n)db.collection("groups").add({name:n,createdBy:uid,members:[uid]})
+.then(function(){alert("Group created. Open it, tap + Member to add friends")})}
 function prof(){$("profile").classList.toggle("h")}
 function done(){$("profile").classList.add("h");$("photo").value="";alert("Saved")}
 function saveP(){var f=$("photo").files[0],name=$("dname").value||me;
