@@ -45,4 +45,147 @@ $("err").innerText="Loading...";
 (sign?auth.createUserWithEmailAndPassword(u+"@letvibes.app",p):auth.signInWithEmailAndPassword(u+"@letvibes.app",p))
 .then(function(c){db.collection("users").doc(c.user.uid).set({username:u,online:true,lastSeen:Date.now()},{merge:true})})
 .catch(function(e){$("err").innerText=e.code=="auth/email-already-in-use"?"Username already taken":(e.code=="auth/invalid-credential"?"Wrong username or password":e.message)})}
-function presence(on){if(uid)
+function presence(on){if(uid)db.collection("users").doc(uid).set({online:on,lastSeen:Date.now()},{merge:true})}
+setInterval(function(){if(uid&&!document.hidden)presence(true)},20000);
+document.addEventListener("visibilitychange",function(){presence(!document.hidden)});
+window.addEventListener("beforeunload",function(){presence(false)});
+auth.onAuthStateChanged(function(u){$("profile").classList.add("h");
+if(!u){$("auth").classList.remove("h");$("home").classList.add("h");$("chat").classList.add("h");uid="";return}
+uid=u.uid;me=u.email.split("@")[0];$("auth").classList.add("h");$("home").classList.remove("h");presence(true);
+db.collection("users").doc(uid).set({username:me,online:true,lastSeen:Date.now()},{merge:true});
+db.collection("users").onSnapshot(function(s){users=[];s.forEach(function(d){var x=d.data();x.uid=d.id;users.push(x)});draw();updateSub()});
+db.collection("groups").onSnapshot(function(s){groups=[];s.forEach(function(d){var x=d.data();x.id=d.id;groups.push(x)});draw()});
+db.collection("requests").where("to","==",uid).onSnapshot(function(s){reqs=[];s.forEach(function(d){var x=d.data();x.id=d.id;reqs.push(x)});draw()});
+db.collection("friends").where("users","array-contains",uid).onSnapshot(function(s){friends=[];s.forEach(function(d){friends.push(d.data())});draw();drawStatus()});
+db.collection("status").onSnapshot(function(s){stats=[];s.forEach(function(d){var x=d.data();x.id=d.id;stats.push(x)});drawStatus()});
+db.collection("typing").onSnapshot(function(s){typers=[];s.forEach(function(d){typers.push(d.data())});updateSub()});
+db.collection("messages").onSnapshot(function(s){all=[];s.forEach(function(d){var x=d.data();x.id=d.id;all.push(x)});
+all.sort(function(a,b){return ts(a)-ts(b)});draw();if(room)renderMsgs()})});
+function ts(m){return m.createdAt?m.createdAt.seconds:9999999999}
+function isFriend(id){return friends.some(function(f){return f.users.indexOf(id)>-1})}
+function isOnline(u){return u.online&&u.lastSeen&&(Date.now()-u.lastSeen<45000)}
+function seenTxt(u){if(isOnline(u))return"online";if(!u.lastSeen)return"offline";
+var d=new Date(u.lastSeen);return"last seen "+d.toLocaleDateString()+" "+d.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})}
+function av(u){var inner=u.photoUrl?'<img src="'+u.photoUrl+'">':(u.username||"?")[0].toUpperCase();
+return '<div class="av">'+inner+(isOnline(u)?'<span class="dot"></span>':'')+'</div>'}
+function lastMsg(r){var a=all.filter(function(m){return m.room==r});return a.length?a[a.length-1]:null}
+function unread(r){var seen=+localStorage.getItem("seen_"+uid+"_"+r)||0;
+return all.filter(function(m){return m.room==r&&m.uid!=uid&&ts(m)>seen}).length}
+function preview(l){return l?(l.image?"📷 Photo":l.audio?"🎤 Voice note":l.text):"Tap to chat"}
+function row(r,title,avatar,btn,sub){var l=lastMsg(r),n=unread(r);
+return '<div class="item" onclick="openC(\''+r+'\',\''+title.replace(/'/g,"")+'\')">'+avatar+'<div class="mid"><b>'+title+'</b><div class="prev">'+(sub?sub+" • ":"")+preview(l)+'</div></div>'+(btn||'')+(n?'<div class="badge">'+n+'</div>':'')+'</div>'}
+function draw(){if(!uid)return;var q=($("search").value||"").trim().toLowerCase().replace("@","");
+var h=row("global","Global Chat",'<div class="av">G</div>');
+var myGroups=groups.filter(function(g){return g.members&&g.members.indexOf(uid)>-1});
+if(myGroups.length){h+='<div class="sec">My Groups</div>';myGroups.forEach(function(g){h+=row("group_"+g.id,g.name,'<div class="av">'+g.name[0].toUpperCase()+'</div>')})}
+if(reqs.length){h+='<div class="sec">Friend Requests</div>';reqs.forEach(function(r){
+h+='<div class="item"><div class="mid"><b>@'+r.fromName+'</b></div><button onclick="accept(\''+r.id+'\',\''+r.from+'\')">Accept</button></div>'})}
+h+='<div class="sec">My Friends</div>';var any=false;
+users.forEach(function(u){if(u.uid!=uid&&isFriend(u.uid)&&(!q||u.username.indexOf(q)>-1)){any=true;h+=row([uid,u.uid].sort().join("_"),"@"+u.username,av(u),"",seenTxt(u))}});
+if(!any)h+='<div class="item"><div class="mid"><small>No friends yet</small></div></div>';
+h+='<div class="sec">Add Friend</div>';
+if(!q)h+='<div class="item"><div class="mid"><small>Search exact username above</small></div></div>';
+else{var found=false;
+users.forEach(function(u){if(u.uid!=uid&&!isFriend(u.uid)&&u.username==q){found=true;
+h+=row([uid,u.uid].sort().join("_"),"@"+u.username,av(u),'<button onclick="event.stopPropagation();addF(\''+u.uid+'\',\''+u.username+'\')">Add</button>',seenTxt(u))}});
+if(!found)h+='<div class="item"><div class="mid"><small>No user @'+q+'</small></div></div>'}
+$("list").innerHTML=h}
+function drawStatus(){var h='<div class="st" onclick="document.getElementById(\'statusPhoto\').click()"><div class="av">+</div>My Status</div>';
+stats.filter(function(s){return s.uid==uid||isFriend(s.uid)}).slice(-20).forEach(function(s){
+h+='<div class="st" onclick="viewStatus(\''+s.id+'\')"><div class="av"><img src="'+s.image+'"></div>@'+s.username+'</div>'});
+$("statusBar").innerHTML=h}
+function viewStatus(id){var s=stats.find(function(x){return x.id==id});if(s)alert("@"+s.username+"\n"+(s.caption||""))}
+function shrink(file,size,cb){var img=new Image(),r=new FileReader();r.onload=function(){img.src=r.result};
+img.onload=function(){var c=document.createElement("canvas"),k=Math.min(1,size/Math.max(img.width,img.height));
+c.width=img.width*k;c.height=img.height*k;c.getContext("2d").drawImage(img,0,0,c.width,c.height);cb(c.toDataURL("image/jpeg",0.65))};
+r.readAsDataURL(file)}
+function addStatusPhoto(){var f=$("statusPhoto").files[0];if(!f)return;var cap=prompt("Status caption")||"";
+shrink(f,600,function(data){db.collection("status").add({uid:uid,username:me,image:data,caption:cap,createdAt:firebase.firestore.FieldValue.serverTimestamp()}).then(function(){alert("Status posted")})})}
+function addF(to,name){db.collection("requests").doc(uid+"_"+to).set({from:uid,fromName:me,to:to,toName:name}).then(function(){alert("Request sent to @"+name)})}
+function accept(id,from){db.collection("friends").doc([uid,from].sort().join("_")).set({users:[uid,from]})
+.then(function(){db.collection("requests").doc(id).delete()})}
+function openC(r,t){room=r;$("title").innerText=t;$("home").classList.add("h");$("chat").classList.remove("h");
+$("addMem").classList.toggle("h",r.indexOf("group_")!=0);
+localStorage.setItem("seen_"+uid+"_"+r,Math.floor(Date.now()/1000));renderMsgs();draw();updateSub()}
+function otherUser(){if(room=="global"||room.indexOf("group_")==0)return null;
+var id=room.split("_").filter(function(x){return x!=uid})[0];
+return users.find(function(u){return u.uid==id})}
+function updateSub(){if(!room)return;
+var t=typers.filter(function(x){return x.room==room&&x.uid!=uid&&Date.now()-x.at<4000});
+if(t.length){$("sub").innerText=t.map(function(x){return"@"+x.username}).join(", ")+" typing...";return}
+var o=otherUser();$("sub").innerText=o?seenTxt(o):(room=="global"?"Everyone":"Group chat")}
+setInterval(updateSub,3000);
+function typing(){if(!room)return;
+db.collection("typing").doc(room+"_"+uid).set({room:room,uid:uid,username:me,at:Date.now()});
+clearTimeout(typeTimer);typeTimer=setTimeout(stopTyping,3000)}
+function stopTyping(){if(room)db.collection("typing").doc(room+"_"+uid).delete()}
+function addMember(){var name=(prompt("Friend username to add")||"").trim().toLowerCase().replace("@","");
+var u=users.find(function(x){return x.username==name});
+if(!u)return alert("User not found");
+if(!isFriend(u.uid))return alert("Add @"+name+" as friend first");
+db.collection("groups").doc(room.replace("group_","")).update({members:firebase.firestore.FieldValue.arrayUnion(u.uid)})
+.then(function(){alert("@"+name+" added to group")})}
+function msgTime(m){if(!m.createdAt)return"";return new Date(m.createdAt.seconds*1000).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})}
+function renderMsgs(){$("msgs").innerHTML="";
+all.filter(function(m){return m.room==room}).forEach(function(m){var d=document.createElement("div");
+d.className="msg"+(m.uid==uid?" me":"");
+var h="";
+if(room=="global"||room.indexOf("group_")==0)h+='<div class="name">@'+m.username+'</div>';
+if(m.forwarded)h+='<div class="small">↪️ Forwarded</div>';
+if(m.image)h+='<img src="'+m.image+'">';
+if(m.audio)h+='<audio controls src="'+m.audio+'"></audio>';
+h+='<div class="txt"></div>';
+h+='<div class="time">'+(m.edited?"edited ":"")+msgTime(m)+(m.uid==uid?' <span class="ticks">✓✓</span>':'')+'</div>';
+d.innerHTML=h;d.querySelector(".txt").innerText=m.text||"";
+d.onclick=function(e){if(e.target.tagName=="AUDIO")return;sel=m;
+$("mEdit").style.display=m.uid==uid?"block":"none";
+$("mDel").style.display=m.uid==uid?"block":"none";
+$("menu").classList.remove("h")};
+$("msgs").appendChild(d)});
+$("msgs").scrollTop=99999;
+if(!$("chat").classList.contains("h"))localStorage.setItem("seen_"+uid+"_"+room,Math.floor(Date.now()/1000))}
+function closeMenu(){$("menu").classList.add("h");$("fwd").classList.add("h")}
+function editMsg(){if(!sel)return;var t=prompt(sel.image||sel.audio?"Edit caption":"Edit message",sel.text||"");
+closeMenu();if(t===null)return;
+db.collection("messages").doc(sel.id).update({text:t.trim(),edited:true})}
+function delMsg(){if(!sel)return;closeMenu();
+if(confirm("Delete for everyone?"))db.collection("messages").doc(sel.id).delete()}
+function showForward(){$("menu").classList.add("h");var h='<button onclick="forwardTo(\'global\')">🌍 Global Chat</button>';
+groups.filter(function(g){return g.members&&g.members.indexOf(uid)>-1}).forEach(function(g){
+h+='<button onclick="forwardTo(\'group_'+g.id+'\')">👥 '+g.name+'</button>'});
+users.forEach(function(u){if(u.uid!=uid&&isFriend(u.uid))
+h+='<button onclick="forwardTo(\''+[uid,u.uid].sort().join("_")+'\')">@'+u.username+'</button>'});
+$("fwdList").innerHTML=h;$("fwd").classList.remove("h")}
+function forwardTo(r){if(!sel)return;closeMenu();
+var m={room:r,text:sel.text||"",username:me,uid:uid,forwarded:true,createdAt:firebase.firestore.FieldValue.serverTimestamp()};
+if(sel.image)m.image=sel.image;if(sel.audio)m.audio=sel.audio;
+db.collection("messages").add(m).then(function(){alert("Forwarded ✅")})}
+function back(){stopTyping();room="";$("chat").classList.add("h");$("home").classList.remove("h");draw()}
+function send(e){e.preventDefault();var t=$("text").value.trim();if(!t)return;$("text").value="";toggleSend();$("emojiBar").classList.add("h");stopTyping();
+db.collection("messages").add({room:room,text:t,username:me,uid:uid,createdAt:firebase.firestore.FieldValue.serverTimestamp()})}
+function doPhoto(f){if(!f)return;var cap=prompt("Caption (optional)")||"";
+shrink(f,600,function(data){db.collection("messages").add({room:room,image:data,text:cap,username:me,uid:uid,createdAt:firebase.firestore.FieldValue.serverTimestamp()})})}
+function sendPhoto(){doPhoto($("chatPhoto").files[0])}
+function sendPhoto2(){doPhoto($("chatCam").files[0])}
+function voice(){if(rec&&rec.state=="recording"){rec.stop();return}
+if(!navigator.mediaDevices)return alert("Voice not supported on this browser");
+navigator.mediaDevices.getUserMedia({audio:true}).then(function(stream){
+chunks=[];rec=new MediaRecorder(stream,{audioBitsPerSecond:16000});
+rec.ondataavailable=function(e){chunks.push(e.data)};
+rec.onstop=function(){$("roundBtn").innerText="🎤";stream.getTracks().forEach(function(t){t.stop()});
+var blob=new Blob(chunks,{type:rec.mimeType||"audio/webm"});
+if(blob.size>700000)return alert("Voice too long, record shorter");
+var r=new FileReader();r.onload=function(){
+db.collection("messages").add({room:room,audio:r.result,text:"",username:me,uid:uid,createdAt:firebase.firestore.FieldValue.serverTimestamp()})};
+r.readAsDataURL(blob)};
+rec.start();$("roundBtn").innerText="⏹";alert("Recording... tap ⏹ to send")})
+.catch(function(){alert("Allow microphone permission")})}
+function grp(){var n=prompt("Group name");if(n)db.collection("groups").add({name:n,createdBy:uid,members:[uid]})
+.then(function(){alert("Group created. Open it, tap + Member")})}
+function prof(){$("profile").classList.toggle("h")}
+function done(){$("profile").classList.add("h");$("photo").value="";alert("Saved")}
+function saveP(){var f=$("photo").files[0],name=$("dname").value||me;
+if(!f){db.collection("users").doc(uid).set({displayName:name},{merge:true}).then(done);return}
+shrink(f,200,function(data){db.collection("users").doc(uid).set({displayName:name,photoUrl:data},{merge:true}).then(done)})}
+function out(){presence(false);stopTyping();auth.signOut()}
+</script></body></html>
