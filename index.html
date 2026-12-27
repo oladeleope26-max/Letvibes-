@@ -1,133 +1,56 @@
-<!DOCTYPE html>
-<html><head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>LetVibes</title>
-<style>
-*{box-sizing:border-box;font-family:Arial}
-body{margin:0;background:#0b141a;color:#e9edef;height:100dvh}
-.hidden{display:none!important}
-button{padding:12px;border:0;border-radius:10px;background:#00a884;color:#fff;font-weight:bold}
-input{padding:14px;border:0;border-radius:10px;background:#202c33;color:#fff;font-size:16px}
-#auth{height:100%;display:flex;align-items:center;justify-content:center;padding:20px}
-.card{background:#111b21;padding:28px;border-radius:16px;width:100%;max-width:380px;text-align:center}
-.card input,.card button{width:100%;margin:8px 0}
-.logo{font-size:36px;font-weight:bold;color:#00a884}
-.link{color:#00a884;margin-top:14px}
-header{background:#202c33;padding:14px;display:flex;justify-content:space-between;align-items:center;gap:8px}
-#home,#chat{height:100%;display:flex;flex-direction:column}
-#list{flex:1;overflow:auto}
-.item{padding:16px;border-bottom:1px solid #222d34;display:flex;gap:12px;align-items:center;cursor:pointer}
-.avatar{width:48px;height:48px;border-radius:50%;background:#00a884;display:flex;align-items:center;justify-content:center;font-weight:bold;overflow:hidden;flex-shrink:0}
-.avatar img{width:100%;height:100%;object-fit:cover}
-.small{color:#8696a0;font-size:13px}
-#msgs{flex:1;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:8px}
-.msg{max-width:78%;padding:9px 12px;border-radius:10px;background:#202c33;align-self:flex-start;word-wrap:break-word}
-.me{background:#005c4b;align-self:flex-end}
-.name{font-size:12px;color:#00a884;font-weight:bold}
-#send{display:flex;gap:8px;padding:10px;background:#202c33}
-#send input{flex:1}
-#profile{padding:16px;background:#111b21}
-#profile input{width:100%;margin:6px 0}
-</style>
+<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LetVibes</title>
+<style>body{margin:0;background:#0b141a;color:#fff;font-family:Arial;height:100dvh}.h{display:none!important}button{padding:12px;border:0;border-radius:10px;background:#00a884;color:#fff;font-weight:bold}input{padding:14px;border:0;border-radius:10px;background:#202c33;color:#fff}#auth{height:100%;display:flex;align-items:center;justify-content:center}.card{background:#111b21;padding:25px;border-radius:15px;width:90%;max-width:360px;text-align:center}.card input,.card button{width:100%;margin:7px 0;box-sizing:border-box}header{background:#202c33;padding:12px;display:flex;gap:7px;align-items:center}#home,#chat{height:100%;display:flex;flex-direction:column}#list,#msgs{flex:1;overflow:auto}.item{padding:14px;border-bottom:1px solid #333;cursor:pointer;display:flex;gap:12px;align-items:center}.av{width:46px;height:46px;border-radius:50%;background:#00a884;display:flex;align-items:center;justify-content:center;font-weight:bold;overflow:hidden;flex-shrink:0}.av img{width:100%;height:100%;object-fit:cover}#msgs{padding:15px;display:flex;flex-direction:column;gap:8px}.msg{background:#202c33;padding:9px 12px;border-radius:10px;max-width:78%}.me{background:#005c4b;align-self:flex-end}.name{color:#00a884;font-size:12px;font-weight:bold}#send{display:flex;gap:8px;padding:10px;background:#202c33}#send input{flex:1}</style>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-</head>
-<body>
-<div id="auth"><div class="card">
-<div class="logo">LetVibes</div><p id="modeText">Create account</p>
-<input id="username" placeholder="Username">
-<input id="password" type="password" placeholder="Password">
-<button onclick="doAuth()" id="authBtn">Sign Up</button>
-<div class="link" onclick="toggleMode()" id="toggle">Already have account? Login</div>
-<p id="error" style="color:#f15c6d"></p>
-</div></div>
-
-<div id="home" class="hidden">
-<header><b style="font-size:22px">LetVibes</b><button onclick="toggleProfile()">Profile</button><button onclick="createGroup()">+ Group</button><button onclick="logout()">Logout</button></header>
-<div id="profile" class="hidden">
-<input id="displayName" placeholder="Display name">
-<input id="photoUrl" placeholder="Profile picture link (optional)">
-<button onclick="saveProfile()" style="width:100%">Save Profile</button>
-</div>
-<div id="list"></div>
-</div>
-
-<div id="chat" class="hidden">
-<header><button onclick="backHome()">←</button><b id="chatTitle" style="flex:1"></b></header>
-<div id="msgs"></div>
-<form id="send" onsubmit="sendMsg(event)"><input id="text" placeholder="Message" autocomplete="off"><button>Send</button></form>
-</div>
-
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script></head><body>
+<div id="auth"><div class="card"><h1 style="color:#00a884">LetVibes</h1><p id="mode">Create account</p>
+<input id="user" placeholder="Username"><input id="pass" type="password" placeholder="Password">
+<button id="btn" onclick="go()">Sign Up</button><p onclick="tog()" id="tog" style="color:#00a884">Already have account? Login</p><p id="err" style="color:red"></p></div></div>
+<div id="home" class="h"><header><b style="flex:1;font-size:20px">LetVibes</b><button onclick="grp()">+Group</button><button onclick="prof()">Profile</button><button onclick="out()">Logout</button></header>
+<div id="profile" class="h" style="padding:12px"><input id="dname" placeholder="Display name" style="width:100%;box-sizing:border-box;margin:5px 0">
+<label>Profile picture:</label><input id="photo" type="file" accept="image/*" style="width:100%;box-sizing:border-box;margin:5px 0">
+<button onclick="saveP()" style="width:100%">Save Profile</button></div>
+<div id="list"></div></div>
+<div id="chat" class="h"><header><button onclick="back()">←</button><b id="title"></b></header><div id="msgs"></div>
+<form id="send" onsubmit="send(event)"><input id="text" placeholder="Message"><button>Send</button></form></div>
 <script>
-var firebaseConfig={apiKey:"AIzaSyB0PZxUfSikzWPwA88eoJTl7v0KEmODemw",authDomain:"letvibes-f21dd.firebaseapp.com",projectId:"letvibes-f21dd",storageBucket:"letvibes-f21dd.firebasestorage.app",messagingSenderId:"9482536274",appId:"1:9482536274:web:2e2e65c7cc3d187110668b"};
-firebase.initializeApp(firebaseConfig);
-var auth=firebase.auth(),db=firebase.firestore(),signup=true,myName="",myUid="",room="global",unsub=null,users=[],groups=[];
-function $(id){return document.getElementById(id)}
-function toggleMode(){signup=!signup;$("authBtn").innerText=signup?"Sign Up":"Login";$("modeText").innerText=signup?"Create account":"Welcome back";$("toggle").innerText=signup?"Already have account? Login":"No account? Sign Up"}
-function doAuth(){
- $("error").innerText="Loading...";
- var u=$("username").value.trim().toLowerCase().replace(/[^a-z0-9_]/g,""),p=$("password").value;
- if(u.length<3)return $("error").innerText="Username min 3 letters";
- if(p.length<6)return $("error").innerText="Password min 6 characters";
- var email=u+"@letvibes.app";
- (signup?auth.createUserWithEmailAndPassword(email,p):auth.signInWithEmailAndPassword(email,p))
- .then(function(c){return db.collection("users").doc(c.user.uid).set({username:u,displayName:u,online:true},{merge:true})})
- .catch(function(e){$("error").innerText=e.code+": "+e.message});
-}
-auth.onAuthStateChanged(function(user){
- if(!user){$("auth").classList.remove("hidden");$("home").classList.add("hidden");$("chat").classList.add("hidden");return}
- myUid=user.uid;myName=user.email.split("@")[0];
- $("auth").classList.add("hidden");$("home").classList.remove("hidden");
- db.collection("users").doc(myUid).set({username:myName,online:true},{merge:true});
- loadLists();
-});
-function avatar(u){
- var name=u.displayName||u.username||"?";
- if(u.photoUrl)return '<div class="avatar"><img src="'+u.photoUrl+'"></div>';
- return '<div class="avatar">'+name[0].toUpperCase()+'</div>';
-}
-function loadLists(){
- db.collection("users").onSnapshot(function(s){users=[];s.forEach(function(d){var u=d.data();u.uid=d.id;users.push(u)});render()});
- db.collection("groups").onSnapshot(function(s){groups=[];s.forEach(function(d){var g=d.data();g.id=d.id;groups.push(g)});render()});
-}
-function render(){
- var h='<div class="item" onclick="openChat(\'global\',\'Global Chat\')"><div class="avatar">G</div><div><b>Global Chat</b><div class="small">Everyone</div></div></div>';
- groups.forEach(function(g){h+='<div class="item" onclick="openChat(\'group_'+g.id+'\',\''+g.name+'\')"><div class="avatar">'+g.name[0].toUpperCase()+'</div><div><b>'+g.name+'</b><div class="small">Group</div></div></div>'});
- users.forEach(function(u){
-  if(u.uid==myUid)return;
-  var r=[myUid,u.uid].sort().join("_");
-  h+='<div class="item" onclick="openChat(\''+r+'\',\'@'+u.username+'\')">'+avatar(u)+'<div><b>'+(u.displayName||u.username)+'</b><div class="small">@'+u.username+' - '+(u.online?"online":"offline")+'</div></div></div>';
- });
- $("list").innerHTML=h;
-}
-function openChat(r,title){
- room=r;$("chatTitle").innerText=title;
- $("home").classList.add("hidden");$("chat").classList.remove("hidden");
- if(unsub)unsub();
- unsub=db.collection("messages").where("room","==",room).onSnapshot(function(snap){
-  var arr=[];snap.forEach(function(d){arr.push(d.data())});
-  arr.sort(function(a,b){return (a.createdAt?a.createdAt.seconds:0)-(b.createdAt?b.createdAt.seconds:0)});
-  $("msgs").innerHTML="";
-  arr.forEach(function(m){
-   var div=document.createElement("div");
-   div.className="msg"+(m.uid==myUid?" me":"");
-   div.innerHTML='<div class="name">@'+m.username+'</div><div></div>';
-   div.children[1].innerText=m.text;$("msgs").appendChild(div);
-  });
-  $("msgs").scrollTop=$("msgs").scrollHeight;
- },function(e){alert(e.message)});
-}
-function backHome(){$("chat").classList.add("hidden");$("home").classList.remove("hidden")}
-function sendMsg(e){e.preventDefault();var t=$("text").value.trim();if(!t)return;$("text").value="";
- db.collection("messages").add({room:room,text:t,username:myName,uid:myUid,createdAt:firebase.firestore.FieldValue.serverTimestamp()})}
-function createGroup(){var n=prompt("Group name");if(!n)return;
- db.collection("groups").add({name:n,createdBy:myUid,createdAt:firebase.firestore.FieldValue.serverTimestamp()})}
-function toggleProfile(){$("profile").classList.toggle("hidden")}
-function saveProfile(){
- db.collection("users").doc(myUid).set({displayName:$("displayName").value||myName,photoUrl:$("photoUrl").value},{merge:true})
- .then(function(){alert("Profile saved")});
-}
-function logout(){db.collection("users").doc(myUid).set({online:false},{merge:true}).then(function(){auth.signOut()})}
-</script>
-</body></html>
+firebase.initializeApp({apiKey:"AIzaSyB0PZxUfSikzWPwA88eoJTl7v0KEmODemw",authDomain:"letvibes-f21dd.firebaseapp.com",projectId:"letvibes-f21dd",appId:"1:9482536274:web:2e2e65c7cc3d187110668b"});
+var auth=firebase.auth(),db=firebase.firestore(),sign=true,me="",uid="",room="",un=null,users=[],groups=[];
+function $(i){return document.getElementById(i)}
+function tog(){sign=!sign;$("btn").innerText=sign?"Sign Up":"Login";$("mode").innerText=sign?"Create account":"Welcome back";$("tog").innerText=sign?"Already have account? Login":"No account? Sign Up"}
+function go(){var u=$("user").value.trim().toLowerCase(),p=$("pass").value;$("err").innerText="Loading...";
+(sign?auth.createUserWithEmailAndPassword(u+"@letvibes.app",p):auth.signInWithEmailAndPassword(u+"@letvibes.app",p))
+.then(function(c){db.collection("users").doc(c.user.uid).set({username:u,online:true},{merge:true})})
+.catch(function(e){$("err").innerText=e.message})}
+auth.onAuthStateChanged(function(u){if(!u){$("auth").classList.remove("h");$("home").classList.add("h");return}
+uid=u.uid;me=u.email.split("@")[0];$("auth").classList.add("h");$("home").classList.remove("h");
+db.collection("users").onSnapshot(function(s){users=[];s.forEach(function(d){var x=d.data();x.uid=d.id;users.push(x)});draw()});
+db.collection("groups").onSnapshot(function(s){groups=[];s.forEach(function(d){var x=d.data();x.id=d.id;groups.push(x)});draw()})});
+function av(u){return u.photoUrl?'<div class="av"><img src="'+u.photoUrl+'"></div>':'<div class="av">'+(u.username||"?")[0].toUpperCase()+'</div>'}
+function draw(){var h='<div class="item" onclick="openC(\'global\',\'Global Chat\')"><div class="av">G</div><b>Global Chat</b></div>';
+groups.forEach(function(g){h+='<div class="item" onclick="openC(\'group_'+g.id+'\',\''+g.name+'\')"><div class="av">'+g.name[0].toUpperCase()+'</div><b>'+g.name+'</b></div>'});
+users.forEach(function(u){if(u.uid!=uid){var r=[uid,u.uid].sort().join("_");
+h+='<div class="item" onclick="openC(\''+r+'\',\'@'+u.username+'\')">'+av(u)+'<div><b>'+(u.displayName||u.username)+'</b><br><small>@'+u.username+'</small></div></div>'}});
+$("list").innerHTML=h}
+function openC(r,t){room=r;$("title").innerText=t;$("home").classList.add("h");$("chat").classList.remove("h");if(un)un();
+un=db.collection("messages").where("room","==",room).onSnapshot(function(s){var a=[];s.forEach(function(d){a.push(d.data())});
+a.sort(function(x,y){return (x.createdAt?x.createdAt.seconds:0)-(y.createdAt?y.createdAt.seconds:0)});
+$("msgs").innerHTML="";a.forEach(function(m){var d=document.createElement("div");d.className="msg"+(m.uid==uid?" me":"");
+d.innerHTML='<div class="name">@'+m.username+'</div><div></div>';d.children[1].innerText=m.text;$("msgs").appendChild(d)});
+$("msgs").scrollTop=99999})}
+function back(){$("chat").classList.add("h");$("home").classList.remove("h")}
+function send(e){e.preventDefault();var t=$("text").value.trim();if(!t)return;$("text").value="";
+db.collection("messages").add({room:room,text:t,username:me,uid:uid,createdAt:firebase.firestore.FieldValue.serverTimestamp()})}
+function grp(){var n=prompt("Group name");if(n)db.collection("groups").add({name:n,createdBy:uid})}
+function prof(){$("profile").classList.toggle("h")}
+function saveP(){var f=$("photo").files[0],name=$("dname").value||me;
+if(!f){db.collection("users").doc(uid).set({displayName:name},{merge:true}).then(function(){alert("Saved")});return}
+var img=new Image(),r=new FileReader();
+r.onload=function(){img.src=r.result};img.onload=function(){
+var c=document.createElement("canvas");c.width=200;c.height=200;
+c.getContext("2d").drawImage(img,0,0,200,200);
+db.collection("users").doc(uid).set({displayName:name,photoUrl:c.toDataURL("image/jpeg",0.7)},{merge:true})
+.then(function(){alert("Picture saved")}).catch(function(e){alert(e.message)})};
+r.readAsDataURL(f)}
+function out(){auth.signOut()}
+</script></body></html>
