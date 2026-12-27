@@ -22,7 +22,8 @@ function go(){var u=$("user").value.trim().toLowerCase(),p=$("pass").value;$("er
 (sign?auth.createUserWithEmailAndPassword(u+"@letvibes.app",p):auth.signInWithEmailAndPassword(u+"@letvibes.app",p))
 .then(function(c){db.collection("users").doc(c.user.uid).set({username:u,online:true},{merge:true})})
 .catch(function(e){$("err").innerText=e.message})}
-auth.onAuthStateChanged(function(u){if(!u){$("auth").classList.remove("h");$("home").classList.add("h");return}
+auth.onAuthStateChanged(function(u){$("profile").classList.add("h");$("photo").value="";$("dname").value="";
+if(!u){$("auth").classList.remove("h");$("home").classList.add("h");return}
 uid=u.uid;me=u.email.split("@")[0];$("auth").classList.add("h");$("home").classList.remove("h");
 db.collection("users").onSnapshot(function(s){users=[];s.forEach(function(d){var x=d.data();x.uid=d.id;users.push(x)});draw()});
 db.collection("groups").onSnapshot(function(s){groups=[];s.forEach(function(d){var x=d.data();x.id=d.id;groups.push(x)});draw()})});
@@ -43,14 +44,15 @@ function send(e){e.preventDefault();var t=$("text").value.trim();if(!t)return;$(
 db.collection("messages").add({room:room,text:t,username:me,uid:uid,createdAt:firebase.firestore.FieldValue.serverTimestamp()})}
 function grp(){var n=prompt("Group name");if(n)db.collection("groups").add({name:n,createdBy:uid})}
 function prof(){$("profile").classList.toggle("h")}
+function done(){$("profile").classList.add("h");$("photo").value="";alert("Saved")}
 function saveP(){var f=$("photo").files[0],name=$("dname").value||me;
-if(!f){db.collection("users").doc(uid).set({displayName:name},{merge:true}).then(function(){alert("Saved")});return}
+if(!f){db.collection("users").doc(uid).set({displayName:name},{merge:true}).then(done);return}
 var img=new Image(),r=new FileReader();
 r.onload=function(){img.src=r.result};img.onload=function(){
 var c=document.createElement("canvas");c.width=200;c.height=200;
 c.getContext("2d").drawImage(img,0,0,200,200);
 db.collection("users").doc(uid).set({displayName:name,photoUrl:c.toDataURL("image/jpeg",0.7)},{merge:true})
-.then(function(){alert("Picture saved")}).catch(function(e){alert(e.message)})};
+.then(done).catch(function(e){alert(e.message)})};
 r.readAsDataURL(f)}
-function out(){auth.signOut()}
+function out(){$("profile").classList.add("h");auth.signOut()}
 </script></body></html>
