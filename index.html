@@ -1,0 +1,113 @@
+<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LetVibes</title>
+<style>body{margin:0;background:#0b141a;color:#fff;font-family:Arial;height:100dvh}.h{display:none!important}button{padding:10px;border:0;border-radius:10px;background:#00a884;color:#fff;font-weight:bold}input{padding:13px;border:0;border-radius:10px;background:#202c33;color:#fff}#auth{height:100%;display:flex;align-items:center;justify-content:center}.card{background:#111b21;padding:25px;border-radius:15px;width:90%;max-width:360px;text-align:center}.card input,.card button{width:100%;margin:7px 0;box-sizing:border-box}header{background:#202c33;padding:11px;display:flex;gap:6px;align-items:center}#home,#chat{height:100%;display:flex;flex-direction:column}#list,#msgs{flex:1;overflow:auto}.sec{padding:12px 14px 4px;color:#00a884;font-weight:bold}.item{padding:11px 14px;border-bottom:1px solid #222;cursor:pointer;display:flex;gap:11px;align-items:center}.item .mid{flex:1;min-width:0}.prev{color:#8696a0;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.badge{background:#00a884;border-radius:50%;min-width:22px;height:22px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:bold}.av{width:46px;height:46px;border-radius:50%;background:#00a884;display:flex;align-items:center;justify-content:center;font-weight:bold;overflow:hidden;flex-shrink:0}.av img{width:100%;height:100%;object-fit:cover}#msgs{padding:15px;display:flex;flex-direction:column;gap:8px}.msg{background:#202c33;padding:9px 12px;border-radius:10px;max-width:78%}.me{background:#005c4b;align-self:flex-end}.msg img{max-width:220px;border-radius:8px;display:block}.name{color:#00a884;font-size:12px;font-weight:bold}#send{display:flex;gap:7px;padding:9px;background:#202c33;align-items:center}#send input{flex:1;min-width:0}#statusBar{display:flex;gap:12px;overflow:auto;padding:12px;border-bottom:1px solid #222}.st{text-align:center;font-size:11px;cursor:pointer}.st .av{border:3px solid #00a884}</style>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script></head><body>
+<div id="auth"><div class="card"><h1 style="color:#00a884">LetVibes</h1><p id="mode">Create account</p>
+<input id="user" placeholder="Username (no space)"><input id="pass" type="password" placeholder="Password">
+<button id="btn" onclick="go()">Sign Up</button><p onclick="tog()" id="tog" style="color:#00a884">Already have account? Login</p><p id="err" style="color:#f15c6d"></p></div></div>
+<div id="home" class="h"><header><b style="flex:1;font-size:19px">LetVibes</b><button onclick="grp()">+Group</button><button onclick="prof()">Profile</button><button onclick="out()">Logout</button></header>
+<div id="profile" class="h" style="padding:12px"><input id="dname" placeholder="Display name" style="width:100%;box-sizing:border-box;margin:5px 0">
+<input id="photo" type="file" accept="image/*" style="width:100%;box-sizing:border-box;margin:5px 0">
+<button onclick="saveP()" style="width:100%">Save Profile</button></div>
+<div id="statusBar"></div>
+<input id="search" placeholder="🔍 Search exact username to add..." oninput="draw()" style="margin:10px">
+<div id="list"></div></div>
+<div id="chat" class="h"><header><button onclick="back()">←</button><b id="title" style="flex:1"></b><button id="addMem" class="h" onclick="addMember()">+ Member</button></header><div id="msgs"></div>
+<form id="send" onsubmit="send(event)"><label style="font-size:24px">📷<input id="chatPhoto" type="file" accept="image/*" class="h" onchange="sendPhoto()"></label>
+<input id="text" placeholder="Message"><button>Send</button></form></div>
+<input id="statusPhoto" type="file" accept="image/*" class="h" onchange="addStatusPhoto()">
+<script>
+firebase.initializeApp({apiKey:"AIzaSyB0PZxUfSikzWPwA88eoJTl7v0KEmODemw",authDomain:"letvibes-f21dd.firebaseapp.com",projectId:"letvibes-f21dd",appId:"1:9482536274:web:2e2e65c7cc3d187110668b"});
+var auth=firebase.auth(),db=firebase.firestore(),sign=true,me="",uid="",room="",users=[],groups=[],reqs=[],friends=[],all=[],stats=[];
+function $(i){return document.getElementById(i)}
+function tog(){sign=!sign;$("btn").innerText=sign?"Sign Up":"Login";$("mode").innerText=sign?"Create account":"Welcome back";$("tog").innerText=sign?"Already have account? Login":"No account? Sign Up";$("err").innerText=""}
+function go(){var u=$("user").value.trim().toLowerCase(),p=$("pass").value;
+if(u.indexOf(" ")>-1)return $("err").innerText="Username must not contain space. Use _ e.g. ola_babe";
+if(!/^[a-z0-9_]+$/.test(u))return $("err").innerText="Only letters, numbers and _ allowed";
+if(u.length<3)return $("err").innerText="Username at least 3 characters";
+if(p.length<6)return $("err").innerText="Password at least 6 characters";
+$("err").innerText="Loading...";
+(sign?auth.createUserWithEmailAndPassword(u+"@letvibes.app",p):auth.signInWithEmailAndPassword(u+"@letvibes.app",p))
+.then(function(c){db.collection("users").doc(c.user.uid).set({username:u,online:true},{merge:true})})
+.catch(function(e){$("err").innerText=e.code=="auth/email-already-in-use"?"Username already taken":(e.code=="auth/invalid-credential"?"Wrong username or password":e.message)})}
+auth.onAuthStateChanged(function(u){$("profile").classList.add("h");
+if(!u){$("auth").classList.remove("h");$("home").classList.add("h");return}
+uid=u.uid;me=u.email.split("@")[0];$("auth").classList.add("h");$("home").classList.remove("h");
+db.collection("users").onSnapshot(function(s){users=[];s.forEach(function(d){var x=d.data();x.uid=d.id;users.push(x)});draw()});
+db.collection("groups").onSnapshot(function(s){groups=[];s.forEach(function(d){var x=d.data();x.id=d.id;groups.push(x)});draw()});
+db.collection("requests").where("to","==",uid).onSnapshot(function(s){reqs=[];s.forEach(function(d){var x=d.data();x.id=d.id;reqs.push(x)});draw()});
+db.collection("friends").where("users","array-contains",uid).onSnapshot(function(s){friends=[];s.forEach(function(d){friends.push(d.data())});draw();drawStatus()});
+db.collection("status").onSnapshot(function(s){stats=[];s.forEach(function(d){var x=d.data();x.id=d.id;stats.push(x)});drawStatus()});
+db.collection("messages").onSnapshot(function(s){all=[];s.forEach(function(d){var x=d.data();x.id=d.id;all.push(x)});
+all.sort(function(a,b){return ts(a)-ts(b)});draw();if(room)renderMsgs()})});
+function ts(m){return m.createdAt?m.createdAt.seconds:9999999999}
+function isFriend(id){return friends.some(function(f){return f.users.indexOf(id)>-1})}
+function av(u){return u.photoUrl?'<div class="av"><img src="'+u.photoUrl+'"></div>':'<div class="av">'+(u.username||"?")[0].toUpperCase()+'</div>'}
+function lastMsg(r){var a=all.filter(function(m){return m.room==r});return a.length?a[a.length-1]:null}
+function unread(r){var seen=+localStorage.getItem("seen_"+uid+"_"+r)||0;
+return all.filter(function(m){return m.room==r&&m.uid!=uid&&ts(m)>seen}).length}
+function row(r,title,avatar,btn){var l=lastMsg(r),n=unread(r);
+return '<div class="item" onclick="openC(\''+r+'\',\''+title+'\')">'+avatar+'<div class="mid"><b>'+title+'</b><div class="prev">'+(l?(l.image?"📷 Photo":l.text):"Tap to chat")+'</div></div>'+(btn||'')+(n?'<div class="badge">'+n+'</div>':'')+'</div>'}
+function draw(){if(!uid)return;var q=($("search").value||"").trim().toLowerCase().replace("@","");
+var h=row("global","Global Chat",'<div class="av">G</div>');
+var myGroups=groups.filter(function(g){return g.members&&g.members.indexOf(uid)>-1});
+if(myGroups.length){h+='<div class="sec">My Groups</div>';myGroups.forEach(function(g){h+=row("group_"+g.id,g.name,'<div class="av">'+g.name[0].toUpperCase()+'</div>')})}
+if(reqs.length){h+='<div class="sec">Friend Requests</div>';reqs.forEach(function(r){
+h+='<div class="item"><div class="mid"><b>@'+r.fromName+'</b></div><button onclick="accept(\''+r.id+'\',\''+r.from+'\')">Accept</button></div>'})}
+h+='<div class="sec">My Friends</div>';var any=false;
+users.forEach(function(u){if(u.uid!=uid&&isFriend(u.uid)&&(!q||u.username.indexOf(q)>-1)){any=true;h+=row([uid,u.uid].sort().join("_"),"@"+u.username,av(u))}});
+if(!any)h+='<div class="item"><div class="mid"><small>No friends yet</small></div></div>';
+h+='<div class="sec">Add Friend</div>';
+if(!q)h+='<div class="item"><div class="mid"><small>Search exact username above</small></div></div>';
+else{var found=false;
+users.forEach(function(u){if(u.uid!=uid&&!isFriend(u.uid)&&u.username==q){found=true;
+h+=row([uid,u.uid].sort().join("_"),"@"+u.username,av(u),'<button onclick="event.stopPropagation();addF(\''+u.uid+'\',\''+u.username+'\')">Add</button>')}});
+if(!found)h+='<div class="item"><div class="mid"><small>No user @'+q+'</small></div></div>'}
+$("list").innerHTML=h}
+function drawStatus(){var h='<div class="st" onclick="document.getElementById(\'statusPhoto\').click()"><div class="av">+</div>My Status</div>';
+stats.filter(function(s){return s.uid==uid||isFriend(s.uid)}).slice(-20).forEach(function(s){
+h+='<div class="st" onclick="viewStatus(\''+s.id+'\')"><div class="av"><img src="'+s.image+'"></div>@'+s.username+'</div>'});
+$("statusBar").innerHTML=h}
+function viewStatus(id){var s=stats.find(function(x){return x.id==id});if(s)alert("@"+s.username+"\n"+(s.caption||""))}
+function shrink(file,size,cb){var img=new Image(),r=new FileReader();r.onload=function(){img.src=r.result};
+img.onload=function(){var c=document.createElement("canvas"),w=img.width,h=img.height,k=Math.min(1,size/Math.max(w,h));
+c.width=w*k;c.height=h*k;c.getContext("2d").drawImage(img,0,0,c.width,c.height);cb(c.toDataURL("image/jpeg",0.65))};
+r.readAsDataURL(file)}
+function addStatusPhoto(){var f=$("statusPhoto").files[0];if(!f)return;var cap=prompt("Status caption")||"";
+shrink(f,600,function(data){db.collection("status").add({uid:uid,username:me,image:data,caption:cap,createdAt:firebase.firestore.FieldValue.serverTimestamp()}).then(function(){alert("Status posted, friends only")})})}
+function addF(to,name){db.collection("requests").doc(uid+"_"+to).set({from:uid,fromName:me,to:to,toName:name}).then(function(){alert("Request sent to @"+name)})}
+function accept(id,from){db.collection("friends").doc([uid,from].sort().join("_")).set({users:[uid,from]})
+.then(function(){db.collection("requests").doc(id).delete()})}
+function openC(r,t){room=r;$("title").innerText=t;$("home").classList.add("h");$("chat").classList.remove("h");
+$("addMem").classList.toggle("h",r.indexOf("group_")!=0);
+localStorage.setItem("seen_"+uid+"_"+r,Math.floor(Date.now()/1000));renderMsgs();draw()}
+function addMember(){var name=(prompt("Friend username to add")||"").trim().toLowerCase().replace("@","");
+var u=users.find(function(x){return x.username==name});
+if(!u)return alert("User not found");
+if(!isFriend(u.uid))return alert("Add @"+name+" as friend first");
+db.collection("groups").doc(room.replace("group_","")).update({members:firebase.firestore.FieldValue.arrayUnion(u.uid)})
+.then(function(){alert("@"+name+" added to group")})}
+function renderMsgs(){$("msgs").innerHTML="";
+all.filter(function(m){return m.room==room}).forEach(function(m){var d=document.createElement("div");
+d.className="msg"+(m.uid==uid?" me":"");
+d.innerHTML='<div class="name">@'+m.username+(m.uid==uid?' <span style="color:#f15c6d">🗑</span>':'')+'</div>'+(m.image?'<img src="'+m.image+'">':'<div></div>');
+if(!m.image)d.children[1].innerText=m.text;
+if(m.uid==uid)d.onclick=function(){if(confirm("Delete this message?"))db.collection("messages").doc(m.id).delete()};
+$("msgs").appendChild(d)});
+$("msgs").scrollTop=99999;
+if(!$("chat").classList.contains("h"))localStorage.setItem("seen_"+uid+"_"+room,Math.floor(Date.now()/1000))}
+function back(){room="";$("chat").classList.add("h");$("home").classList.remove("h");draw()}
+function send(e){e.preventDefault();var t=$("text").value.trim();if(!t)return;$("text").value="";
+db.collection("messages").add({room:room,text:t,username:me,uid:uid,createdAt:firebase.firestore.FieldValue.serverTimestamp()})}
+function sendPhoto(){var f=$("chatPhoto").files[0];if(!f)return;
+shrink(f,600,function(data){db.collection("messages").add({room:room,image:data,text:"",username:me,uid:uid,createdAt:firebase.firestore.FieldValue.serverTimestamp()})})}
+function grp(){var n=prompt("Group name");if(n)db.collection("groups").add({name:n,createdBy:uid,members:[uid]})
+.then(function(){alert("Group created. Open it, tap + Member to add friends")})}
+function prof(){$("profile").classList.toggle("h")}
+function done(){$("profile").classList.add("h");$("photo").value="";alert("Saved")}
+function saveP(){var f=$("photo").files[0],name=$("dname").value||me;
+if(!f){db.collection("users").doc(uid).set({displayName:name},{merge:true}).then(done);return}
+shrink(f,200,function(data){db.collection("users").doc(uid).set({displayName:name,photoUrl:data},{merge:true}).then(done)})}
+function out(){auth.signOut()}
+</script></body></html>
