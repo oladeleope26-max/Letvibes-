@@ -2,64 +2,140 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Letvibes</title>
-<meta name="theme-color" content="#128C4A">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LetVibes</title>
 <style>
-*{box-sizing:border-box;font-family:Arial,sans-serif}body{margin:0;background:#e7f6ec}
-.screen{display:none;max-width:480px;margin:auto;min-height:100vh;background:#fff}
-.active{display:block}
-.header{background:#128C4A;color:#fff;padding:18px;font-size:24px;font-weight:bold}
-.box{padding:24px}input{width:100%;padding:14px;margin:8px 0;border:1px solid #ccc;border-radius:12px;font-size:16px}
-button{width:100%;padding:14px;margin:8px 0;border:0;border-radius:12px;background:#128C4A;color:#fff;font-size:16px;font-weight:bold}
-.link{color:#128C4A;text-align:center;cursor:pointer}
-.chat{display:flex;gap:12px;padding:16px;border-bottom:1px solid #eee;cursor:pointer}
-.avatar{width:50px;height:50px;border-radius:50%;background:#128C4A;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:20px}
-#messages{padding:16px;height:65vh;overflow:auto;background:#e7f6ec}
-.msg{max-width:75%;padding:10px 14px;margin:8px 0;border-radius:16px;background:#fff}
-.me{margin-left:auto;background:#c8f7d4}
-.sendbar{display:flex;gap:8px;padding:10px}.sendbar input{flex:1}.sendbar button{width:80px}
+*{box-sizing:border-box;font-family:Arial,sans-serif}
+body{margin:0;background:#0b141a;color:#e9edef;height:100dvh}
+.hidden{display:none!important}
+#auth{height:100%;display:flex;align-items:center;justify-content:center;padding:20px}
+.card{background:#111b21;padding:28px;border-radius:16px;width:100%;max-width:380px;text-align:center}
+.logo{font-size:36px;font-weight:bold;color:#00a884}
+input{width:100%;padding:14px;margin:8px 0;border:0;border-radius:10px;background:#202c33;color:white;font-size:16px}
+button{padding:14px;border:0;border-radius:10px;background:#00a884;color:white;font-weight:bold;cursor:pointer}
+.card button{width:100%;margin-top:8px}
+.link{color:#00a884;cursor:pointer;margin-top:16px}
+#app{height:100%;display:flex;flex-direction:column}
+header{background:#202c33;padding:14px 16px;display:flex;justify-content:space-between;align-items:center}
+#online{font-size:13px;color:#8696a0;padding:8px 16px;background:#111b21;white-space:nowrap;overflow:auto}
+#msgs{flex:1;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:8px}
+.msg{max-width:78%;padding:9px 12px;border-radius:10px;background:#202c33;align-self:flex-start;word-wrap:break-word}
+.me{background:#005c4b;align-self:flex-end}
+.name{font-size:12px;color:#00a884;font-weight:bold}
+.time{font-size:10px;color:#aebac1;text-align:right}
+#send{display:flex;gap:8px;padding:10px;background:#202c33}
+#send input{margin:0}
 </style>
 </head>
 <body>
 
-<div id="auth" class="screen active">
-<div class="header">Letvibes</div>
-<div class="box">
-<h2 id="authTitle">Create account</h2>
-<input id="name" placeholder="Display name">
-<input id="username" placeholder="Username e.g. oladele">
-<input id="password" type="password" placeholder="Password">
-<button onclick="auth()">Sign Up</button>
-<p class="link" onclick="toggleAuth()">Already have account? Login</p>
-</div>
-</div>
-
-<div id="home" class="screen">
-<div class="header">Letvibes</div>
-<div id="chatList"></div>
+<div id="auth">
+  <div class="card">
+    <div class="logo">LetVibes</div>
+    <p id="modeText">Create account</p>
+    <input id="username" placeholder="Username" autocomplete="username">
+    <input id="password" type="password" placeholder="Password">
+    <button id="authBtn">Sign Up</button>
+    <div class="link" id="toggle">Already have account? Login</div>
+    <p id="error" style="color:#f15c6d"></p>
+  </div>
 </div>
 
-<div id="room" class="screen">
-<div class="header"><span onclick="show('home')" style="cursor:pointer">← </span><span id="roomName"></span></div>
-<div id="messages"></div>
-<div class="sendbar">
-<input id="text" placeholder="Message">
-<button onclick="send()">Send</button>
-</div>
+<div id="app" class="hidden">
+  <header><b>LetVibes</b><span id="me"></span><button id="logout">Logout</button></header>
+  <div id="online">Online: </div>
+  <div id="msgs"></div>
+  <form id="send">
+    <input id="text" placeholder="Message" autocomplete="off">
+    <button>Send</button>
+  </form>
 </div>
 
-<script>
-let mode='signup',current='';
-function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById(id).classList.add('active')}
-function toggleAuth(){mode=mode=='signup'?'login':'signup';document.getElementById('authTitle').innerText=mode=='signup'?'Create account':'Login';document.getElementById('name').style.display=mode=='signup'?'block':'none'}
-function auth(){
- let u=username.value.trim().toLowerCase(),p=password.value.trim(),n=name.value.trim();
- if(!u||!p)return alert('Enter username and password');
- if(mode=='signup'){localStorage.setItem('lv_user',JSON.stringify({n,u,p}))}
- else{let s=JSON.parse(localStorage.getItem('lv_user')||'{}');if(s.u!=u||s.p!=p)return alert('Wrong username or password')}
- loadChats();show('home');
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, collection, addDoc, query, orderBy, limit, onSnapshot, doc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyB0PZxUfSikzWPwA88eoJTl7v0KEmODemw",
+  authDomain: "letvibes-f21dd.firebaseapp.com",
+  projectId: "letvibes-f21dd",
+  storageBucket: "letvibes-f21dd.firebasestorage.app",
+  messagingSenderId: "9482536274",
+  appId: "1:9482536274:web:2e2e65c7cc3d187110668b"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+let signup = true, myName = "";
+const $ = id => document.getElementById(id);
+
+$("toggle").onclick = () => {
+  signup = !signup;
+  $("authBtn").textContent = signup ? "Sign Up" : "Login";
+  $("modeText").textContent = signup ? "Create account" : "Welcome back";
+  $("toggle").textContent = signup ? "Already have account? Login" : "No account? Sign Up";
+};
+
+$("authBtn").onclick = async () => {
+  const u = $("username").value.trim().toLowerCase().replace(/[^a-z0-9_]/g,"");
+  const p = $("password").value;
+  if(u.length < 3) return $("error").textContent = "Username min 3 letters";
+  if(p.length < 6) return $("error").textContent = "Password min 6 characters";
+  try {
+    const email = u + "@letvibes.app";
+    if(signup) {
+      const cred = await createUserWithEmailAndPassword(auth, email, p);
+      await setDoc(doc(db,"users",cred.user.uid), {username:u, online:true, lastSeen:serverTimestamp()});
+    } else {
+      await signInWithEmailAndPassword(auth, email, p);
+    }
+  } catch(e) { $("error").textContent = e.message; }
+};
+
+onAuthStateChanged(auth, async user => {
+  if(!user) { $("auth").classList.remove("hidden"); $("app").classList.add("hidden"); return; }
+  myName = user.email.split("@")[0];
+  $("me").textContent = "@" + myName;
+  $("auth").classList.add("hidden"); $("app").classList.remove("hidden");
+  await setDoc(doc(db,"users",user.uid), {username:myName, online:true, lastSeen:serverTimestamp()}, {merge:true});
+  listen();
+});
+
+function listen(){
+  const q = query(collection(db,"messages"), orderBy("createdAt","asc"), limit(100));
+  onSnapshot(q, snap => {
+    $("msgs").innerHTML = "";
+    snap.forEach(d => {
+      const m = d.data();
+      const div = document.createElement("div");
+      div.className = "msg" + (m.username === myName ? " me" : "");
+      div.innerHTML = `<div class="name">@${m.username}</div><div></div>`;
+      div.children[1].textContent = m.text;
+      $("msgs").appendChild(div);
+    });
+    $("msgs").scrollTop = $("msgs").scrollHeight;
+  });
+  onSnapshot(collection(db,"users"), snap => {
+    let names = [];
+    snap.forEach(d => { if(d.data().online) names.push("@" + d.data().username); });
+    $("online").textContent = "Online: " + names.join(", ");
+  });
 }
-function loadChats(){
- let friends=[['Family Group','Welcome to Letvibes'],['Mum','Hello
-                                                      
+
+$("send").onsubmit = async e => {
+  e.preventDefault();
+  const t = $("text").value.trim();
+  if(!t) return;
+  $("text").value = "";
+  await addDoc(collection(db,"messages"), {text:t, username:myName, uid:auth.currentUser.uid, createdAt:serverTimestamp()});
+};
+
+$("logout").onclick = async () => {
+  await setDoc(doc(db,"users",auth.currentUser.uid), {online:false}, {merge:true});
+  signOut(auth);
+};
+</script>
+</body>
+</html>
