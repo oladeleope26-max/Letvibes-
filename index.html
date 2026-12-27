@@ -22,20 +22,18 @@ header{background:#202c33;padding:14px 16px;display:flex;justify-content:space-b
 .msg{max-width:78%;padding:9px 12px;border-radius:10px;background:#202c33;align-self:flex-start;word-wrap:break-word}
 .me{background:#005c4b;align-self:flex-end}
 .name{font-size:12px;color:#00a884;font-weight:bold}
-.time{font-size:10px;color:#aebac1;text-align:right}
 #send{display:flex;gap:8px;padding:10px;background:#202c33}
 #send input{margin:0}
 </style>
 </head>
 <body>
-
 <div id="auth">
   <div class="card">
     <div class="logo">LetVibes</div>
     <p id="modeText">Create account</p>
-    <input id="username" placeholder="Username" autocomplete="username">
+    <input id="username" placeholder="Username">
     <input id="password" type="password" placeholder="Password">
-    <button id="authBtn">Sign Up</button>
+    <button id="authBtn" type="button">Sign Up</button>
     <div class="link" id="toggle">Already have account? Login</div>
     <p id="error" style="color:#f15c6d"></p>
   </div>
@@ -45,10 +43,7 @@ header{background:#202c33;padding:14px 16px;display:flex;justify-content:space-b
   <header><b>LetVibes</b><span id="me"></span><button id="logout">Logout</button></header>
   <div id="online">Online: </div>
   <div id="msgs"></div>
-  <form id="send">
-    <input id="text" placeholder="Message" autocomplete="off">
-    <button>Send</button>
-  </form>
+  <form id="send"><input id="text" placeholder="Message" autocomplete="off"><button>Send</button></form>
 </div>
 
 <script type="module">
@@ -68,8 +63,9 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
-let signup = true, myName = "";
+let signup = true, myName = "", listening = false;
 const $ = id => document.getElementById(id);
+window.onerror = e => $("error").textContent = e;
 
 $("toggle").onclick = () => {
   signup = !signup;
@@ -79,6 +75,7 @@ $("toggle").onclick = () => {
 };
 
 $("authBtn").onclick = async () => {
+  $("error").textContent = "Loading...";
   const u = $("username").value.trim().toLowerCase().replace(/[^a-z0-9_]/g,"");
   const p = $("password").value;
   if(u.length < 3) return $("error").textContent = "Username min 3 letters";
@@ -91,51 +88,5 @@ $("authBtn").onclick = async () => {
     } else {
       await signInWithEmailAndPassword(auth, email, p);
     }
-  } catch(e) { $("error").textContent = e.message; }
-};
-
-onAuthStateChanged(auth, async user => {
-  if(!user) { $("auth").classList.remove("hidden"); $("app").classList.add("hidden"); return; }
-  myName = user.email.split("@")[0];
-  $("me").textContent = "@" + myName;
-  $("auth").classList.add("hidden"); $("app").classList.remove("hidden");
-  await setDoc(doc(db,"users",user.uid), {username:myName, online:true, lastSeen:serverTimestamp()}, {merge:true});
-  listen();
-});
-
-function listen(){
-  const q = query(collection(db,"messages"), orderBy("createdAt","asc"), limit(100));
-  onSnapshot(q, snap => {
-    $("msgs").innerHTML = "";
-    snap.forEach(d => {
-      const m = d.data();
-      const div = document.createElement("div");
-      div.className = "msg" + (m.username === myName ? " me" : "");
-      div.innerHTML = `<div class="name">@${m.username}</div><div></div>`;
-      div.children[1].textContent = m.text;
-      $("msgs").appendChild(div);
-    });
-    $("msgs").scrollTop = $("msgs").scrollHeight;
-  });
-  onSnapshot(collection(db,"users"), snap => {
-    let names = [];
-    snap.forEach(d => { if(d.data().online) names.push("@" + d.data().username); });
-    $("online").textContent = "Online: " + names.join(", ");
-  });
-}
-
-$("send").onsubmit = async e => {
-  e.preventDefault();
-  const t = $("text").value.trim();
-  if(!t) return;
-  $("text").value = "";
-  await addDoc(collection(db,"messages"), {text:t, username:myName, uid:auth.currentUser.uid, createdAt:serverTimestamp()});
-};
-
-$("logout").onclick = async () => {
-  await setDoc(doc(db,"users",auth.currentUser.uid), {online:false}, {merge:true});
-  signOut(auth);
-};
-</script>
-</body>
-</html>
+    $("error").textContent = "";
+  } catch(e) { $("error").textContent = e.code +
