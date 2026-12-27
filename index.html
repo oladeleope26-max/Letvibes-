@@ -14,12 +14,28 @@
 .setItem:active{background:#f0f2f5}
 .setItem .mid{flex:1}
 #infoBox img{width:100%;border-radius:10px;margin:6px 0}
+#dialog{z-index:80}
+#dialogBox{padding:22px;border-radius:22px}
+#dialogBox h3{margin:0 0 14px;font-size:19px}
+#dialogInput{width:100%;border-radius:12px;margin-bottom:8px}
+#dialogBox .row{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}
+#dialogBox .row button{width:auto;background:transparent;color:#00a884;padding:10px 14px}
+#dialogOpts button{background:transparent;color:inherit;font-weight:normal;padding:14px 6px;margin:0}
+#toast{position:fixed;left:50%;bottom:90px;transform:translate(-50%,20px);background:#1f2c34;color:#fff;padding:12px 18px;border-radius:24px;z-index:99;opacity:0;pointer-events:none;transition:.3s;max-width:88%;text-align:center;box-shadow:0 4px 16px #0005}
+#toast.show{opacity:1;transform:translate(-50%,0)}
 #notif{position:fixed;top:10px;left:10px;right:10px;background:#1f2c34;color:#fff;border-radius:16px;padding:13px 15px;z-index:99;box-shadow:0 4px 16px #0006;cursor:pointer;transform:translateY(-130%);transition:transform .35s}#notif.show{transform:translateY(0)}#notif b{color:#25d366}
 body.dark{background:#0b141a;color:#e9edef}body.dark header,body.dark .card,body.dark .box,body.dark #emojiBar{background:#1f2c34;color:#e9edef}body.dark input{background:#2a3942;color:#e9edef}body.dark .pill input{background:transparent}body.dark #chat{background:#0b141a;background-image:radial-gradient(#1c2b33 1px,transparent 1px),radial-gradient(#16242c 1px,transparent 1px);background-size:28px 28px,42px 42px}body.dark .msg{background:#1f2c34;color:#e9edef}body.dark .me{background:#005c4b}body.dark .pill,body.dark #replyBar,body.dark .day{background:#1f2c34;color:#e9edef}body.dark .item:active,body.dark .setItem:active{background:#1f2c34}body.dark #auth{background:#0b141a}body.dark .prev,body.dark #sub,body.dark .time{color:#8696a0}body.dark .rrow button,body.dark .pin,body.dark .pasteBtn{background:#2a3942}body.dark .pin.on{background:#00a884}body.dark #menuBox>button:active,body.dark .drop button:active{background:#2a3942}body.dark .drop hr{border-color:#2a3942}</style>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script></head><body>
 <div id="notif" onclick="openNotif()"><b id="notifTitle">LetVibes</b><div id="notifText" class="prev" style="color:#d1d7db"></div></div>
+<div id="toast"></div>
+<div id="dialog" class="modal h"><div class="box" id="dialogBox">
+<h3 id="dialogTitle"></h3>
+<input id="dialogInput">
+<div id="dialogOpts"></div>
+<div class="row"><button onclick="closeDialog()">Cancel</button><button id="dialogOk" onclick="dialogYes()">OK</button></div>
+</div></div>
 <div id="auth"><div class="card"><h1 style="color:#00a884">LetVibes</h1><p id="mode">Create account</p>
 <input id="user" placeholder="Username (no space)"><input id="pass" type="password" placeholder="Password">
 <button id="btn" onclick="go()">Sign Up</button><p onclick="tog()" id="tog" style="color:#00a884">Already have account? Login</p><p id="err" style="color:#f15c6d"></p></div></div>
@@ -51,7 +67,7 @@ body.dark{background:#0b141a;color:#e9edef}body.dark header,body.dark .card,body
 </div>
 <div id="chat" class="h"><header><button onclick="back()" style="background:transparent;color:inherit;font-size:20px;padding:4px">←</button><div id="headAv" class="av" onclick="headClick()">?</div><div style="flex:1;min-width:0" onclick="viewContact()"><b id="title"></b><div id="sub"></div></div><button class="dots" onclick="toggleChatMenu()">⋮</button></header><div id="msgs" onscroll="closeMenu()"></div>
 <div id="emojiBar" class="h"></div>
-<div id="replyBar" class="h"><div style="flex:1;min-width:0"><b id="replyName" style="color:#00a884;font-size:13px"></b><div id="replyText" class="prev"></div></div><button onclick="cancelReply()" style="background:transparent;color:inherit;font-size:18px">✕</button></div>
+<div id="replyBar" class="h"><div style="flex:1;min-width:0"><b id="replyName" style="color:#00a884;font-size:13px"></b><div id="replyText" class="prev"></div></div><button onclick="cancelBar()" style="background:transparent;color:inherit;font-size:18px">✕</button></div>
 <div id="readOnly" class="h" style="text-align:center;padding:14px;color:#667781">Only @oladele can post here</div>
 <form id="send" onsubmit="send(event)"><div class="pill">
 <button type="button" class="icon" onclick="toggleEmoji()">😊</button>
@@ -96,8 +112,28 @@ body.dark{background:#0b141a;color:#e9edef}body.dark header,body.dark .card,body
 <script>
 firebase.initializeApp({apiKey:"AIzaSyB0PZxUfSikzWPwA88eoJTl7v0KEmODemw",authDomain:"letvibes-f21dd.firebaseapp.com",projectId:"letvibes-f21dd",appId:"1:9482536274:web:2e2e65c7cc3d187110668b"});
 var ADMIN="oladele";
-var auth=firebase.auth(),db=firebase.firestore(),sign=true,me="",uid="",room="",users=[],groups=[],reqs=[],friends=[],all=[],stats=[],typers=[],sel=null,rec=null,chunks=[],typeTimer=null,replyTo=null,curStatus=null,seenIds=null,notifRoom="",notifTitle="",audioCtx=null;
+var auth=firebase.auth(),db=firebase.firestore(),sign=true,me="",uid="",room="",users=[],groups=[],reqs=[],friends=[],all=[],stats=[],typers=[],sel=null,rec=null,chunks=[],typeTimer=null,replyTo=null,curStatus=null,seenIds=null,notifRoom="",notifTitle="",audioCtx=null,dialogCb=null,editingId=null,toastTimer=null;
 function $(i){return document.getElementById(i)}
+function toast(msg){$("toast").innerText=msg;$("toast").classList.add("show");
+clearTimeout(toastTimer);toastTimer=setTimeout(function(){$("toast").classList.remove("show")},2600)}
+function showDialog(title,value,placeholder,ok,cb){
+$("dialogTitle").innerText=title;$("dialogOpts").innerHTML="";
+$("dialogOk").innerText=ok||"OK";$("dialogOk").style.display="block";
+var inp=$("dialogInput");
+if(value===null){inp.style.display="none";inp.value=""}
+else{inp.style.display="block";inp.value=value;inp.placeholder=placeholder||""}
+dialogCb=cb;$("dialog").classList.remove("h");
+if(value!==null)setTimeout(function(){inp.focus()},80)}
+function showOptions(title,opts,cb){
+$("dialogTitle").innerText=title;$("dialogInput").style.display="none";
+$("dialogOk").style.display="none";dialogCb=null;
+$("dialogOpts").innerHTML="";
+opts.forEach(function(o){var b=document.createElement("button");b.innerText=o.label;
+b.onclick=function(){closeDialog();cb(o.value)};$("dialogOpts").appendChild(b)});
+$("dialog").classList.remove("h")}
+function closeDialog(){$("dialog").classList.add("h");dialogCb=null}
+function dialogYes(){var cb=dialogCb,v=$("dialogInput").value;closeDialog();if(cb)cb(v)}
+$("dialogInput").addEventListener("keydown",function(e){if(e.key=="Enter")dialogYes()});
 function isAdmin(){return me==ADMIN}
 function readOnly(){return room=="global"&&!isAdmin()}
 function myDoc(){return users.find(function(u){return u.uid==uid})||{}}
@@ -111,9 +147,9 @@ g.gain.setValueAtTime(0.15,t+i*0.16);g.gain.exponentialRampToValueAtTime(0.001,t
 o.start(t+i*0.16);o.stop(t+i*0.16+0.16)})}catch(e){}
 if(navigator.vibrate)navigator.vibrate(120)}
 function enableNotif(){beep();
-if(!("Notification" in window))return alert("Banner + sound on ✅ This browser has no system notifications");
+if(!("Notification" in window))return toast("Banner and sound on");
 Notification.requestPermission().then(function(p){
-alert(p=="granted"?"Notifications on 🔔":"Banner + sound on, system notifications blocked")})}
+toast(p=="granted"?"Notifications on":"Banner and sound on")})}
 function roomTitle(r,m){if(r=="global")return"Announcements";
 if(r.indexOf("group_")==0){var g=groups.find(function(x){return x.id==r.replace("group_","")});return g?g.name:"Group"}
 return"@"+m.username}
@@ -217,7 +253,7 @@ function readAll(){closeHomeMenu();var now=Math.floor(Date.now()/1000);
 localStorage.setItem("seen_"+uid+"_global",now);
 groups.forEach(function(g){localStorage.setItem("seen_"+uid+"_group_"+g.id,now)});
 users.forEach(function(u){localStorage.setItem("seen_"+uid+"_"+[uid,u.uid].sort().join("_"),now)});
-draw();alert("All chats read")}
+draw();toast("All chats read")}
 function openSettings(){closeHomeMenu();refreshSettings();
 $("home").classList.add("h");$("settings").classList.remove("h")}
 function closeSettings(){$("settings").classList.add("h");$("home").classList.remove("h");draw()}
@@ -257,19 +293,22 @@ replyTo={username:s.username,text:"📷 Status"+(s.caption?": "+s.caption:"")};
 $("replyName").innerText="@"+s.username;$("replyText").innerText=replyTo.text;
 $("replyBar").classList.remove("h");$("text").focus()}
 function closeStatus(){$("statusView").classList.add("h")}
-function delStatus(){if(!curStatus)return;
-if(confirm("Delete this status?")){db.collection("status").doc(curStatus.id).delete();closeStatus()}}
+function delStatus(){if(!curStatus)return;var id=curStatus.id;
+showDialog("Delete this status?",null,"","Delete",function(){
+db.collection("status").doc(id).delete();closeStatus();toast("Status deleted")})}
 function shrink(file,size,cb){var img=new Image(),r=new FileReader();r.onload=function(){img.src=r.result};
 img.onload=function(){var c=document.createElement("canvas"),k=Math.min(1,size/Math.max(img.width,img.height));
 c.width=img.width*k;c.height=img.height*k;c.getContext("2d").drawImage(img,0,0,c.width,c.height);cb(c.toDataURL("image/jpeg",0.65))};
 r.readAsDataURL(file)}
-function addStatusPhoto(){var f=$("statusPhoto").files[0];if(!f)return;var cap=prompt("Status caption")||"";
-shrink(f,600,function(data){db.collection("status").add({uid:uid,username:me,image:data,caption:cap,createdAt:firebase.firestore.FieldValue.serverTimestamp()}).then(function(){alert("Status posted")})});
-$("statusPhoto").value=""}
-function addF(to,name){db.collection("requests").doc(uid+"_"+to).set({from:uid,fromName:me,to:to,toName:name}).then(function(){alert("Request sent to @"+name)})}
+function addStatusPhoto(){var f=$("statusPhoto").files[0];$("statusPhoto").value="";if(!f)return;
+shrink(f,600,function(data){
+showDialog("Add a caption","", "Caption","Post",function(cap){
+db.collection("status").add({uid:uid,username:me,image:data,caption:cap.trim(),createdAt:firebase.firestore.FieldValue.serverTimestamp()})
+.then(function(){toast("Status posted")})})})}
+function addF(to,name){db.collection("requests").doc(uid+"_"+to).set({from:uid,fromName:me,to:to,toName:name}).then(function(){toast("Request sent to @"+name)})}
 function accept(id,from){db.collection("friends").doc([uid,from].sort().join("_")).set({users:[uid,from]})
 .then(function(){db.collection("requests").doc(id).delete()})}
-function openC(r,t){room=r;cancelReply();closeMenu();closeChatMenu();closeHomeMenu();$("emojiBar").classList.add("h");
+function openC(r,t){room=r;cancelBar();closeMenu();closeChatMenu();closeHomeMenu();$("emojiBar").classList.add("h");
 $("title").innerText=t;$("home").classList.add("h");$("settings").classList.add("h");$("chat").classList.remove("h");
 $("send").style.display=readOnly()?"none":"flex";
 $("readOnly").classList.toggle("h",!readOnly());
@@ -286,13 +325,13 @@ else if(g&&g.photoUrl){el.innerHTML='<img src="'+g.photoUrl+'">'}
 else el.innerText=($("title").innerText||"?").replace("@","")[0].toUpperCase()}
 function headClick(){viewContact()}
 function setGroupPhoto(){var f=$("groupPhoto").files[0],g=curGroup();if(!f||!g)return;
-shrink(f,200,function(data){db.collection("groups").doc(g.id).update({photoUrl:data}).then(function(){alert("Group photo updated")})});
+shrink(f,200,function(data){db.collection("groups").doc(g.id).update({photoUrl:data}).then(function(){toast("Group photo updated")})});
 $("groupPhoto").value=""}
 function toggleBlock(){var o=otherUser();if(!o)return;
-if(isBlocked(o.uid)){unblock(o.uid);alert("@"+o.username+" unblocked")}
-else if(confirm("Block @"+o.username+"? Their messages will be hidden.")){
+if(isBlocked(o.uid)){unblock(o.uid);toast("@"+o.username+" unblocked")}
+else showDialog("Block @"+o.username+"? Their messages will be hidden.",null,"","Block",function(){
 db.collection("users").doc(uid).update({blocked:firebase.firestore.FieldValue.arrayUnion(o.uid)});
-alert("@"+o.username+" blocked");back()}}
+toast("@"+o.username+" blocked");back()})}
 function closeChatMenu(){$("chatMenuWrap").classList.add("h")}
 function toggleChatMenu(){var o=otherUser(),g=curGroup();
 $("cmPhoto").style.display=g?"block":"none";
@@ -314,13 +353,14 @@ else if(g){var names=g.members.map(function(id){var u=users.find(function(x){ret
 showInfo((g.photoUrl?'<img src="'+g.photoUrl+'">':'')+'<h2>'+g.name+'</h2><p>'+g.members.length+' members</p><p>'+names.join("<br>")+'</p>')}
 else showInfo('<h2>Announcements</h2><p>Only @oladele can post here.</p>')}
 function searchChat(){closeChatMenu();
-var q=(prompt("Search in this chat")||"").trim().toLowerCase();if(!q)return;
+showDialog("Search in this chat","","Search","Search",function(v){
+var q=v.trim().toLowerCase();if(!q)return;
 var hits=all.filter(function(m){return m.room==room&&alive(m)&&(m.text||"").toLowerCase().indexOf(q)>-1});
-if(!hits.length)return alert("No message found for: "+q);
-alert(hits.length+" found. Showing latest.");
+if(!hits.length)return toast("No message found");
+toast(hits.length+" found");
 var el=document.querySelector('[data-id="'+hits[hits.length-1].id+'"]');
 if(el){el.scrollIntoView({block:"center"});el.style.outline="3px solid #25d366";
-setTimeout(function(){el.style.outline=""},2500)}}
+setTimeout(function(){el.style.outline=""},2500)}})}
 function mediaList(){closeChatMenu();
 var msgs=all.filter(function(m){return m.room==room&&alive(m)});
 var imgs=msgs.filter(function(m){return m.image});
@@ -333,18 +373,16 @@ showInfo(h)}
 function toggleMute(){var a=mutedRooms(),i=a.indexOf(room);
 if(i>-1)a.splice(i,1);else a.push(room);
 localStorage.setItem("muted_"+uid,JSON.stringify(a));
-closeChatMenu();draw();alert(isMuted(room)?"Notifications muted":"Notifications unmuted")}
+closeChatMenu();draw();toast(isMuted(room)?"Notifications muted":"Notifications unmuted")}
 function disappearing(){closeChatMenu();
-var cur=+localStorage.getItem("dis_"+uid+"_"+room)||0;
-var v=prompt("Disappearing messages for messages YOU send here:\n0 = Off\n1 = 24 hours\n7 = 7 days",cur);
-if(v===null)return;v=parseInt(v);
-if([0,1,7].indexOf(v)<0)return alert("Type 0, 1 or 7");
-localStorage.setItem("dis_"+uid+"_"+room,v);
-alert(v?"Your new messages will disappear after "+(v==1?"24 hours":"7 days"):"Disappearing messages off")}
+showOptions("Disappearing messages for messages you send here",
+[{label:"Off",value:0},{label:"24 hours",value:1},{label:"7 days",value:7}],
+function(v){localStorage.setItem("dis_"+uid+"_"+room,v);
+toast(v?"Messages will disappear after "+(v==1?"24 hours":"7 days"):"Disappearing messages off")})}
 function clearChat(){closeChatMenu();
-if(confirm("Clear this chat on your phone?")){
+showDialog("Clear this chat on your phone?",null,"","Clear",function(){
 localStorage.setItem("clear_"+uid+"_"+room,Math.floor(Date.now()/1000));
-renderMsgs();draw()}}
+renderMsgs();draw();toast("Chat cleared")})}
 function updateSub(){if(!room)return;
 var t=typers.filter(function(x){return x.room==room&&x.uid!=uid&&!isBlocked(x.uid)&&Date.now()-x.at<4000});
 if(t.length&&room!="global"){$("sub").innerText=t.map(function(x){return"@"+x.username}).join(", ")+" typing...";return}
@@ -355,12 +393,14 @@ function typing(){if(!room||readOnly())return;
 db.collection("typing").doc(room+"_"+uid).set({room:room,uid:uid,username:me,at:Date.now()});
 clearTimeout(typeTimer);typeTimer=setTimeout(stopTyping,3000)}
 function stopTyping(){if(room)db.collection("typing").doc(room+"_"+uid).delete()}
-function addMember(){var name=(prompt("Friend username to add")||"").trim().toLowerCase().replace("@","");
+function addMember(){
+showDialog("Add member","","Friend username","Add",function(v){
+var name=v.trim().toLowerCase().replace("@","");
 var u=users.find(function(x){return x.username==name});
-if(!u)return alert("User not found");
-if(!isFriend(u.uid))return alert("Add @"+name+" as friend first");
+if(!u)return toast("User not found");
+if(!isFriend(u.uid))return toast("Add @"+name+" as friend first");
 db.collection("groups").doc(room.replace("group_","")).update({members:firebase.firestore.FieldValue.arrayUnion(u.uid)})
-.then(function(){alert("@"+name+" added to group")})}
+.then(function(){toast("@"+name+" added to group")})})}
 function msgTime(m){if(!m.createdAt)return"";return new Date(m.createdAt.seconds*1000).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})}
 function dayLabel(m){if(!m.createdAt)return"Today";var d=new Date(m.createdAt.seconds*1000),now=new Date();
 var a=new Date(d.getFullYear(),d.getMonth(),d.getDate()),b=new Date(now.getFullYear(),now.getMonth(),now.getDate());
@@ -402,10 +442,9 @@ function react(e){if(!sel)return;closeMenu();
 var u={};u["reactions."+uid]=e;db.collection("messages").doc(sel.id).update(u)}
 function copyMsg(){if(!sel)return;closeMenu();
 var t=sel.text||(sel.image?"Photo":"Voice note");
-function done(){alert("Copied")}
 if(navigator.clipboard&&navigator.clipboard.writeText){
-navigator.clipboard.writeText(t).then(done).catch(function(){fallbackCopy(t);done()})}
-else{fallbackCopy(t);done()}}
+navigator.clipboard.writeText(t).then(function(){toast("Copied")}).catch(function(){fallbackCopy(t);toast("Copied")})}
+else{fallbackCopy(t);toast("Copied")}}
 function fallbackCopy(t){var a=document.createElement("textarea");a.value=t;
 a.style.position="fixed";a.style.opacity="0";document.body.appendChild(a);
 a.select();try{document.execCommand("copy")}catch(e){}a.remove()}
@@ -413,26 +452,31 @@ function pasteText(){$("text").focus();
 if(navigator.clipboard&&navigator.clipboard.readText){
 navigator.clipboard.readText().then(function(t){
 if(t){$("text").value+=t;toggleSend();typing()}
-else alert("Clipboard is empty")})
-.catch(function(){alert("Allow paste permission, or long-press message box and tap Paste")})}
-else alert("Long-press message box and tap Paste")}
+else toast("Clipboard is empty")})
+.catch(function(){toast("Long-press message box and tap Paste")})}
+else toast("Long-press message box and tap Paste")}
 function startReply(){if(!sel)return;closeMenu();
-if(readOnly())return alert("Only @oladele can post in Announcements");
-replyTo=sel;
+if(readOnly())return toast("Only @oladele can post in Announcements");
+editingId=null;replyTo=sel;
 $("replyName").innerText="@"+sel.username;
 $("replyText").innerText=sel.image?"Photo":sel.audio?"Voice note":(sel.text||"");
 $("replyBar").classList.remove("h");$("text").focus()}
-function cancelReply(){replyTo=null;$("replyBar").classList.add("h")}
+function cancelBar(){replyTo=null;
+if(editingId){editingId=null;$("text").value="";toggleSend()}
+$("replyBar").classList.add("h")}
 function withReply(m){if(replyTo){m.replyName=replyTo.username;
 m.replyText=replyTo.image?"Photo":replyTo.audio?"Voice note":(replyTo.text||"")}
 var d=+localStorage.getItem("dis_"+uid+"_"+room)||0;
 if(d)m.expireAt=Date.now()+d*86400000;
 return m}
-function editMsg(){if(!sel)return;var t=prompt(sel.image||sel.audio?"Edit caption":"Edit message",sel.text||"");
-closeMenu();if(t===null)return;
-db.collection("messages").doc(sel.id).update({text:t.trim(),edited:true})}
-function delMsg(){if(!sel)return;closeMenu();
-if(confirm("Delete for everyone?"))db.collection("messages").doc(sel.id).delete()}
+function editMsg(){if(!sel)return;closeMenu();replyTo=null;editingId=sel.id;
+$("replyName").innerText="Edit message";
+$("replyText").innerText=sel.text||"";
+$("replyBar").classList.remove("h");
+$("text").value=sel.text||"";toggleSend();$("text").focus()}
+function delMsg(){if(!sel)return;var id=sel.id;closeMenu();
+showDialog("Delete this message for everyone?",null,"","Delete",function(){
+db.collection("messages").doc(id).delete();toast("Message deleted")})}
 function showForward(){$("menu").classList.add("h");
 var h=isAdmin()?'<button onclick="forwardTo(\'global\')">Announcements</button>':"";
 groups.filter(function(g){return g.members&&g.members.indexOf(uid)>-1}).forEach(function(g){
@@ -441,44 +485,52 @@ users.forEach(function(u){if(u.uid!=uid&&isFriend(u.uid)&&!isBlocked(u.uid))
 h+='<button onclick="forwardTo(\''+[uid,u.uid].sort().join("_")+'\')">@'+u.username+'</button>'});
 $("fwdList").innerHTML=h||"<p>No chats to forward to</p>";$("fwd").classList.remove("h")}
 function forwardTo(r){if(!sel)return;closeMenu();
-if(r=="global"&&!isAdmin())return alert("Only @oladele can post in Announcements");
+if(r=="global"&&!isAdmin())return toast("Only @oladele can post in Announcements");
 var m={room:r,text:sel.text||"",username:me,uid:uid,forwarded:true,createdAt:firebase.firestore.FieldValue.serverTimestamp()};
 if(sel.image)m.image=sel.image;if(sel.audio)m.audio=sel.audio;
-db.collection("messages").add(m).then(function(){alert("Forwarded")})}
-function back(){stopTyping();cancelReply();closeMenu();closeChatMenu();room="";$("chat").classList.add("h");$("home").classList.remove("h");draw()}
-function blockedCheck(){var o=otherUser();if(o&&isBlocked(o.uid)){alert("You blocked @"+o.username);return true}return false}
+db.collection("messages").add(m).then(function(){toast("Forwarded")})}
+function back(){stopTyping();cancelBar();closeMenu();closeChatMenu();room="";$("chat").classList.add("h");$("home").classList.remove("h");draw()}
+function blockedCheck(){var o=otherUser();if(o&&isBlocked(o.uid)){toast("You blocked @"+o.username);return true}return false}
 function send(e){e.preventDefault();
-if(readOnly())return alert("Only @oladele can post in Announcements");
-if(blockedCheck())return;var t=$("text").value.trim();if(!t)return;$("text").value="";toggleSend();$("emojiBar").classList.add("h");stopTyping();
+if(readOnly())return toast("Only @oladele can post in Announcements");
+if(blockedCheck())return;var t=$("text").value.trim();if(!t)return;
+$("text").value="";toggleSend();$("emojiBar").classList.add("h");stopTyping();
+if(editingId){var id=editingId;editingId=null;$("replyBar").classList.add("h");
+db.collection("messages").doc(id).update({text:t,edited:true}).then(function(){toast("Message edited")});return}
 var m=withReply({room:room,text:t,username:me,uid:uid,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
-cancelReply();db.collection("messages").add(m)}
+cancelBar();db.collection("messages").add(m)}
 function doPhoto(f){if(!f)return;
-if(readOnly())return alert("Only @oladele can post in Announcements");
-if(blockedCheck())return;var cap=prompt("Caption (optional)")||"";
-shrink(f,600,function(data){var m=withReply({room:room,image:data,text:cap,username:me,uid:uid,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
-cancelReply();db.collection("messages").add(m)})}
-function sendPhoto(){doPhoto($("chatPhoto").files[0])}
-function sendPhoto2(){doPhoto($("chatCam").files[0])}
+if(readOnly())return toast("Only @oladele can post in Announcements");
+if(blockedCheck())return;
+shrink(f,600,function(data){
+showDialog("Add a caption","","Caption","Send",function(cap){
+var m=withReply({room:room,image:data,text:cap.trim(),username:me,uid:uid,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+cancelBar();db.collection("messages").add(m)})})}
+function sendPhoto(){doPhoto($("chatPhoto").files[0]);$("chatPhoto").value=""}
+function sendPhoto2(){doPhoto($("chatCam").files[0]);$("chatCam").value=""}
 function voice(){
-if(readOnly())return alert("Only @oladele can post in Announcements");
+if(readOnly())return toast("Only @oladele can post in Announcements");
 if(blockedCheck())return;
 if(rec&&rec.state=="recording"){rec.stop();return}
-if(!navigator.mediaDevices)return alert("Voice not supported on this browser");
+if(!navigator.mediaDevices)return toast("Voice not supported on this browser");
 navigator.mediaDevices.getUserMedia({audio:true}).then(function(stream){
 chunks=[];rec=new MediaRecorder(stream,{audioBitsPerSecond:16000});
 rec.ondataavailable=function(e){chunks.push(e.data)};
 rec.onstop=function(){$("roundBtn").innerText="🎤";stream.getTracks().forEach(function(t){t.stop()});
 var blob=new Blob(chunks,{type:rec.mimeType||"audio/webm"});
-if(blob.size>700000)return alert("Voice too long, record shorter");
+if(blob.size>700000)return toast("Voice too long, record shorter");
 var r=new FileReader();r.onload=function(){
 var m=withReply({room:room,audio:r.result,text:"",username:me,uid:uid,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
-cancelReply();db.collection("messages").add(m)};
+cancelBar();db.collection("messages").add(m)};
 r.readAsDataURL(blob)};
-rec.start();$("roundBtn").innerText="⏹";alert("Recording... tap stop to send")})
-.catch(function(){alert("Allow microphone permission")})}
-function grp(){var n=prompt("Group name");if(n)db.collection("groups").add({name:n,createdBy:uid,members:[uid]})
-.then(function(){alert("Group created. Open it, tap ⋮ for Add member and Group photo")})}
-function done(){$("photo").value="";alert("Saved");refreshSettings()}
+rec.start();$("roundBtn").innerText="⏹";toast("Recording... tap stop to send")})
+.catch(function(){toast("Allow microphone permission")})}
+function grp(){
+showDialog("New group","","Group name","Create",function(v){
+var n=v.trim();if(!n)return;
+db.collection("groups").add({name:n,createdBy:uid,members:[uid]})
+.then(function(){toast("Group created")})})}
+function done(){$("photo").value="";toast("Saved");refreshSettings()}
 function saveP(){var f=$("photo").files[0],name=$("dname").value||me;
 if(!f){db.collection("users").doc(uid).set({displayName:name},{merge:true}).then(done);return}
 shrink(f,200,function(data){db.collection("users").doc(uid).set({displayName:name,photoUrl:data},{merge:true}).then(done)})}
