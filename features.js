@@ -220,3 +220,4 @@ h+='<div class="shortChip" onclick="openC(\''+s.r+'\',\''+s.title.replace(/'/g,"
 h+='</div>';
 $("list").innerHTML=h+$("list").innerHTML;
 };
+alert("end features " + (document.querySelector("#chatMenuWrap .drop") ? "menu found" : "menu NOT found"));
