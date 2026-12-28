@@ -248,5 +248,4 @@ list.innerHTML=h+list.innerHTML;
 };
 }catch(e){}
 
-setTimeout(function(){try{toast("Features ready")}catch(e){}},800);
 })();
