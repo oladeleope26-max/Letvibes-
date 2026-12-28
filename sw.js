@@ -1,4 +1,4 @@
-const CACHE = "letvibes-v24";
+const CACHE = "letvibes-v26";
 const FILES = ["./", "./index.html", "./manifest.json", "./icon.svg", "./features.js"];
 
 self.addEventListener("install", e => {
