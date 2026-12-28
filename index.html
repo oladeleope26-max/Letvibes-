@@ -89,6 +89,7 @@ body.dark{background:#0b141a;color:#e9edef}body.dark header,body.dark .card,body
 <button onclick="closeHomeMenu();openStarred()">Starred messages</button>
 <button onclick="closeHomeMenu();openArchive()">Archived</button>
 <button onclick="readAll()">Read all</button>
+<button onclick="closeHomeMenu();shareApp()">Share LetVibes</button>
 <button onclick="openSettings()">Settings</button>
 </div></div>
 <div id="settings" class="h"><header><button onclick="closeSettings()" style="background:transparent;color:inherit;font-size:20px;padding:4px">←</button><b style="flex:1;font-size:20px">Settings</b></header>
@@ -104,6 +105,7 @@ body.dark{background:#0b141a;color:#e9edef}body.dark header,body.dark .card,body
 <div class="setItem" onclick="toggleHidePhoto()"><div class="mid"><b>Hide profile photo</b><div class="prev">Others will see your first letter</div></div><b id="hidePhotoState" style="color:#00a884">Off</b></div>
 <div id="blockedBox"></div>
 <div class="sec">General</div>
+<div class="setItem" onclick="shareApp()"><div class="mid"><b>Share LetVibes</b><div class="prev">Invite friends to install and chat</div></div><span>›</span></div>
 <div class="setItem" onclick="enableNotif()"><div class="mid"><b>Notifications</b><div class="prev">Banner, sound and browser permission</div></div><span>›</span></div>
 <div class="setItem" onclick="toggleDark();refreshSettings()"><div class="mid"><b>Dark mode</b></div><b id="darkState" style="color:#00a884">Off</b></div>
 <div class="setItem" onclick="out()"><div class="mid"><b style="color:#f15c6d">Logout</b></div></div>
@@ -173,6 +175,15 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
 function $(i){return document.getElementById(i)}
 function toast(msg){$("toast").innerText=msg;$("toast").classList.add("show");
 clearTimeout(toastTimer);toastTimer=setTimeout(function(){$("toast").classList.remove("show")},2600)}
+function shareApp(){
+var url=location.origin+location.pathname;
+var text="Join me on LetVibes 🔥 Chat, status and voice calls. Open this link, tap Install app / Add to Home screen, create your username and add me @"+me;
+if(navigator.share){
+navigator.share({title:"LetVibes",text:text,url:url}).catch(function(){})}
+else if(navigator.clipboard&&navigator.clipboard.writeText){
+navigator.clipboard.writeText(text+" "+url).then(function(){toast("Invite link copied")})
+.catch(function(){fallbackCopy(text+" "+url);toast("Invite link copied")})}
+else{fallbackCopy(text+" "+url);toast("Invite link copied")}}
 function showDialog(title,value,placeholder,ok,cb){
 $("dialogTitle").innerText=title;$("dialogOpts").innerHTML="";
 $("dialogOk").innerText=ok||"OK";$("dialogOk").style.display="block";
@@ -359,9 +370,9 @@ h+='<div class="item">'+av(u)+'<div class="mid"><b>@'+u.username+'</b><div class
 if(!any)h+='<div class="item"><div class="mid">No friends yet</div></div>';
 h+='<div class="sec">Recent calls</div>';
 h+=calls.length?calls.slice(0,30).map(function(c){
-var incoming=c.to==uid,name=incoming?c.fromName:c.toName;
+var incoming=c.to==uid,name=incoming?c.fromName:c.toName,otherId=incoming?c.from:c.to;
 var when=c.createdAt?new Date(c.createdAt.seconds*1000).toLocaleString([],{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"}):"";
-return '<div class="item"><div class="av">'+(name||"?")[0].toUpperCase()+'</div><div class="mid"><b>@'+name+'</b><div class="prev">'+(incoming?"Incoming":"Outgoing")+(c.status?" • "+c.status:"")+' • '+when+'</div></div><span>📞</span></div>'}).join("")
+return '<div class="item" onclick="callUser(\''+otherId+'\',\''+name+'\')"><div class="av">'+(name||"?")[0].toUpperCase()+'</div><div class="mid"><b>@'+name+'</b><div class="prev">'+(incoming?"Incoming":"Outgoing")+(c.status?" • "+c.status:"")+' • '+when+'</div></div><button onclick="event.stopPropagation();callUser(\''+otherId+'\',\''+name+'\')">📞</button></div>'}).join("")
 :'<div class="item"><div class="mid">No calls yet</div></div>';
 $("callsList").innerHTML=h}
 function callFromChat(){var o=otherUser();if(o)callUser(o.uid,o.username)}
