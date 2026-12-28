@@ -291,7 +291,7 @@ all.sort(function(a,b){return ts(a)-ts(b)});
 if(seenIds===null){seenIds={};all.forEach(function(m){seenIds[m.id]=1})}
 else{all.forEach(function(m){if(!seenIds[m.id]){seenIds[m.id]=1;
 if(m.uid!=uid&&!isBlocked(m.uid)&&myRoom(m.room)&&(m.room!=room||$("chat").classList.contains("h")||document.hidden))showNotif(m)}})}
-draw();if(room)renderMsgs()})});
+draw();if(room)renderMsgs();markDelivered();markRead()})});
 function ts(m){return m.createdAt?m.createdAt.seconds:9999999999}
 function alive(m){return !m.expireAt||m.expireAt>Date.now()}
 function clearedAt(r){return +localStorage.getItem("clear_"+uid+"_"+r)||0}
@@ -559,7 +559,7 @@ $("chat").classList.remove("h");
 $("chatCallBtn").classList.toggle("h",!otherUser());
 $("send").style.display=readOnly()?"none":"flex";
 $("readOnly").classList.toggle("h",!readOnly());
-localStorage.setItem("seen_"+uid+"_"+r,Math.floor(Date.now()/1000));renderMsgs();draw();updateSub();updateHead()}
+localStorage.setItem("seen_"+uid+"_"+r,Math.floor(Date.now()/1000));renderMsgs();draw();updateSub();updateHead();markRead()}
 function otherUser(){if(!room||room=="global"||room.indexOf("group_")==0)return null;
 var id=room.split("_").filter(function(x){return x!=uid})[0];
 return users.find(function(u){return u.uid==id})}
@@ -679,7 +679,7 @@ if(m.image)h+='<img src="'+m.image+'">';
 if(m.audio)h+='<audio controls src="'+m.audio+'"></audio>';
 h+='<div class="txt"></div>';
 if(m.reactions){var vals=Object.values(m.reactions);if(vals.length)h+='<div class="react">'+vals.join(" ")+'</div>'}
-h+='<div class="time">'+(starred().indexOf(m.id)>-1?"★ ":"")+(m.edited?"edited ":"")+msgTime(m)+(m.uid==uid?' <span class="ticks">✓✓</span>':'')+'</div>';
+h+='<div class="time">'+(starred().indexOf(m.id)>-1?"★ ":"")+(m.edited?"edited ":"")+msgTime(m)+tickFor(m)+'</div>';
 d.innerHTML=h;d.querySelector(".txt").innerText=m.text||"";
 if(m.replyText)d.querySelector(".qtxt").innerText=m.replyText;
 d.onclick=function(e){if(e.target.tagName=="AUDIO")return;openMenu(m,d)};
@@ -783,6 +783,24 @@ var m={room:k,text:m0.text||"",username:me,uid:uid,forwarded:true,createdAt:fire
 if(m0.image)m.image=m0.image;if(m0.audio)m.audio=m0.audio;
 db.collection("messages").add(m)}});
 toast("Forwarded to "+fwdSel.length+(fwdSel.length==1?" chat":" chats"));fwdSel=[]}
+function tickFor(m){if(m.uid!=uid)return"";
+var others=[];
+if(m.room.indexOf("group_")==0){var g=groups.find(function(x){return x.id==m.room.replace("group_","")});
+others=g?g.members.filter(function(id){return id!=uid}):[]}
+else if(m.room!="global")others=m.room.split("_").filter(function(id){return id!=uid});
+if(!others.length)return' <span style="color:#8696a0">✓✓</span>';
+var read=others.every(function(id){return (m.readBy||[]).indexOf(id)>-1});
+var delivered=others.some(function(id){return (m.deliveredTo||[]).indexOf(id)>-1});
+if(read)return' <span class="ticks">✓✓</span>';
+if(delivered)return' <span style="color:#8696a0">✓✓</span>';
+return' <span style="color:#8696a0">✓</span>'}
+function markDelivered(){all.forEach(function(m){
+if(m.uid!=uid&&myRoom(m.room)&&(m.deliveredTo||[]).indexOf(uid)<0)
+db.collection("messages").doc(m.id).update({deliveredTo:firebase.firestore.FieldValue.arrayUnion(uid)}).catch(function(){})})}
+function markRead(){if(!room||$("chat").classList.contains("h"))return;
+all.forEach(function(m){
+if(m.room==room&&m.uid!=uid&&(m.readBy||[]).indexOf(uid)<0)
+db.collection("messages").doc(m.id).update({readBy:firebase.firestore.FieldValue.arrayUnion(uid)}).catch(function(){})})}
 function back(){stopTyping();cancelBar();closeMenu();closeChatMenu();room="";$("chat").classList.add("h");$("home").classList.remove("h");draw()}
 function blockedCheck(){var o=otherUser();if(o&&isBlocked(o.uid)){toast("You blocked @"+o.username);return true}return false}
 function send(e){e.preventDefault();
