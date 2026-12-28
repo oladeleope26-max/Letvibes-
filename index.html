@@ -519,6 +519,11 @@ var h="";if(myBlocked().length){h='<div class="sec">Blocked</div>';
 myBlocked().forEach(function(id){var u=users.find(function(x){return x.uid==id});
 h+='<div class="setItem"><div class="mid"><b>@'+(u?u.username:id)+'</b></div><button onclick="unblock(\''+id+'\')">Unblock</button></div>'})}
 $("blockedBox").innerHTML=h}
+function saveNameAuto(){db.collection("users").doc(uid).update({displayName:$("dname").value.trim()}).then(function(){toast("Name saved")})}
+function savePhotoAuto(){var f=$("photo").files[0];$("photo").value="";if(!f)return;
+shrink(f,200,function(d){db.collection("users").doc(uid).update({photoUrl:d}).then(function(){toast("Profile photo saved")})})}
+function saveCoverAuto(){var f=$("coverPhoto").files[0];$("coverPhoto").value="";if(!f)return;
+shrink(f,800,function(d){db.collection("users").doc(uid).update({coverUrl:d}).then(function(){toast("Cover photo saved")})})}
 function toggleHideOnline(){db.collection("users").doc(uid).update({hideOnline:!myDoc().hideOnline})}
 function toggleHidePhoto(){db.collection("users").doc(uid).update({hidePhoto:!myDoc().hidePhoto})}
 function statusTime(s){if(!s.createdAt)return"";var d=new Date(s.createdAt.seconds*1000);
