@@ -1,6 +1,20 @@
-alert("features loaded");
-// LetVibes theme + export + shortcut + deleted message features
-var THEMES={
+// LetVibes features v19
+(function(){
+try{
+var drop=document.querySelector("#chatMenuWrap .drop")||document.querySelector("#chatMenuWrap .box")||document.getElementById("chatMenuWrap");
+if(drop && !document.getElementById("themeMenuBtn")){
+var top=document.createElement("div");
+top.innerHTML=
+'<button id="themeMenuBtn" onclick="closeChatMenu();openTheme()">Chat theme</button>'+
+'<button onclick="mediaList()">Media, links and docs</button>'+
+'<button onclick="clearChat()">Clear chat</button>'+
+'<button onclick="exportChat()">Export chat</button>'+
+'<button onclick="addShortcut()">Add shortcut</button><hr>';
+drop.insertBefore(top,drop.firstChild);
+}
+}catch(e){console.log("menu inject",e)}
+
+window.THEMES={
 default:{name:"Default",bg:"linear-gradient(#ece5dd,#ece5dd)",bubble:"#d9fdd3"},
 blue:{name:"Blue",bg:"linear-gradient(180deg,#bfe3ff,#e8f6ff 55%,#ffffff)",bubble:"#cfe8ff"},
 midnight:{name:"Midnight",bg:"linear-gradient(180deg,#05070d,#101827)",bubble:"#26324a"},
@@ -11,11 +25,12 @@ hologram:{name:"Hologram",bg:"linear-gradient(160deg,#2a0a4a,#7c3aed 50%,#ec4899
 deepsea:{name:"Deep sea",bg:"linear-gradient(180deg,#042f3e,#0e7490 60%,#67e8f9)",bubble:"#a5f3fc"},
 rose:{name:"Rose",bg:"linear-gradient(180deg,#ffe4ec,#fff1f2)",bubble:"#fecdd3"},
 forest:{name:"Forest",bg:"linear-gradient(180deg,#123524,#1f6f43 60%,#d1fae5)",bubble:"#bbf7d0"}};
-var THEME_SECTIONS=[["Featured",["default","blue","midnight"]],["Nature",["sunset","desert","ocean"]],["Live",["hologram","deepsea","rose","forest"]]];
-var themesMap={},themeMode="bubble";
+window.THEME_SECTIONS=[["Featured",["default","blue","midnight"]],["Nature",["sunset","desert","ocean"]],["Live",["hologram","deepsea","rose","forest"]]];
+window.themesMap={};window.themeMode="bubble";
 
-var style=document.createElement("style");
-style.innerHTML=
+try{
+var st=document.createElement("style");
+st.innerHTML=
 "#themePage{height:100%;display:flex;flex-direction:column;background:#fff;overflow:auto}"+
 ".themeTabs{display:flex;gap:34px;padding:18px 24px 8px;font-size:17px}"+
 ".themeTab{cursor:pointer;padding-bottom:8px;color:#3b4a54}"+
@@ -33,8 +48,8 @@ style.innerHTML=
 ".shortRow{display:flex;gap:10px;overflow:auto;padding:10px 14px 2px}"+
 ".shortChip{background:#e7f6f0;color:#008069;border-radius:22px;padding:9px 13px;white-space:nowrap;font-weight:bold;cursor:pointer}"+
 "body.dark #themePage{background:#1f2c34;color:#e9edef}";
-document.head.appendChild(style);
-var themeStyle=document.createElement("style");themeStyle.id="themeStyle";document.head.appendChild(themeStyle);
+document.head.appendChild(st);
+var ts=document.createElement("style");ts.id="themeStyle";document.head.appendChild(ts);
 
 var page=document.createElement("div");
 page.id="themePage";page.className="h";
@@ -48,48 +63,36 @@ page.innerHTML=
 '<input id="wallPhoto" type="file" accept="image/*" class="h" onchange="uploadWallpaper()"></label>'+
 '<button onclick="resetTheme()" style="width:100%;margin-top:12px;background:#f0f2f5;color:#111">Reset to default</button></div>';
 document.body.appendChild(page);
+}catch(e){console.log("theme page",e)}
 
-// Add menu items at top of chat ⋮ menu
-var drop=document.querySelector("#chatMenuWrap .drop");
-if(drop){
-var top=document.createElement("div");
-top.innerHTML=
-'<button onclick="closeChatMenu();openTheme()">Chat theme</button>'+
-'<button onclick="mediaList()">Media, links and docs</button>'+
-'<button onclick="clearChat()">Clear chat</button>'+
-'<button onclick="exportChat()">Export chat</button>'+
-'<button onclick="addShortcut()">Add shortcut</button><hr>';
-drop.insertBefore(top,drop.firstChild);
-}
-
-db.collection("chatThemes").onSnapshot(function(s){
-themesMap={};s.forEach(function(d){themesMap[d.id]=d.data()});
-applyTheme();
-if(!$("themePage").classList.contains("h"))renderThemes();
-});
-
-function curTheme(){return themesMap[room]||{}}
-function applyTheme(){
-if(!room||!$("chat"))return;
+window.curTheme=function(){return themesMap[room]||{}};
+window.applyTheme=function(){
+try{
+if(!room||!document.getElementById("chat"))return;
 var t=curTheme(),bg=THEMES[t.bgTheme]||THEMES.default;
 var bubble=THEMES[t.bubbleTheme||t.bgTheme]||THEMES.default;
-$("chat").style.background=t.wallpaperImage?"url("+t.wallpaperImage+") center/cover":bg.bg;
-$("themeStyle").innerHTML=".me{background:"+bubble.bubble+"!important}";
-}
-function openTheme(){
+document.getElementById("chat").style.background=t.wallpaperImage?"url("+t.wallpaperImage+") center/cover":bg.bg;
+document.getElementById("themeStyle").innerHTML=".me{background:"+bubble.bubble+"!important}";
+}catch(e){}
+};
+window.openTheme=function(){
 if(room=="global"&&!isAdmin())return toast("Only @oladele can change Announcements theme");
-$("chat").classList.add("h");$("themePage").classList.remove("h");renderThemes();
-}
-function closeTheme(){
-$("themePage").classList.add("h");$("chat").classList.remove("h");applyTheme();renderMsgs();
-}
-function setThemeMode(m){
-themeMode=m;
-$("tabBubble").classList.toggle("on",m=="bubble");
-$("tabWall").classList.toggle("on",m=="wallpaper");
+document.getElementById("chat").classList.add("h");
+document.getElementById("themePage").classList.remove("h");
 renderThemes();
-}
-function renderThemes(){
+};
+window.closeTheme=function(){
+document.getElementById("themePage").classList.add("h");
+document.getElementById("chat").classList.remove("h");
+applyTheme();renderMsgs();
+};
+window.setThemeMode=function(m){
+themeMode=m;
+document.getElementById("tabBubble").classList.toggle("on",m=="bubble");
+document.getElementById("tabWall").classList.toggle("on",m=="wallpaper");
+renderThemes();
+};
+window.renderThemes=function(){
 var t=curTheme();
 var selected=themeMode=="bubble"?(t.bubbleTheme||t.bgTheme||"default"):(t.bgTheme||"default");
 var h="";
@@ -104,37 +107,38 @@ h+='<div><div class="themeCard" onclick="pickTheme(\''+key+'\')" style="backgrou
 });
 h+='</div>';
 });
-$("themeList").innerHTML=h;
-}
-function themeChangedMsg(){
-db.collection("messages").add({room:room,system:true,
+document.getElementById("themeList").innerHTML=h;
+};
+window.themeChangedMsg=function(){
+try{db.collection("messages").add({room:room,system:true,
 text:"🎨 @"+me+" changed the chat theme",username:me,uid:uid,
-createdAt:firebase.firestore.FieldValue.serverTimestamp()});
-}
-function pickTheme(key){
+createdAt:firebase.firestore.FieldValue.serverTimestamp()});}catch(e){}
+};
+window.pickTheme=function(key){
 var update={updatedBy:me,updatedAt:Date.now()};
 if(themeMode=="bubble")update.bubbleTheme=key;
 else{update.bgTheme=key;update.wallpaperImage=""}
 db.collection("chatThemes").doc(room).set(update,{merge:true}).then(function(){
 toast(THEMES[key].name+" theme applied");themeChangedMsg();
 });
-}
-function uploadWallpaper(){
-var f=$("wallPhoto").files[0];$("wallPhoto").value="";if(!f)return;
+};
+window.uploadWallpaper=function(){
+var f=document.getElementById("wallPhoto").files[0];
+document.getElementById("wallPhoto").value="";if(!f)return;
 shrink(f,800,function(data){
 db.collection("chatThemes").doc(room).set({wallpaperImage:data,updatedBy:me},{merge:true})
 .then(function(){toast("Wallpaper applied");themeChangedMsg()});
 });
-}
-function resetTheme(){
+};
+window.resetTheme=function(){
 db.collection("chatThemes").doc(room).set(
 {bgTheme:"default",bubbleTheme:"default",wallpaperImage:"",updatedBy:me},{merge:true})
 .then(function(){toast("Theme reset")});
-}
-function exportChat(){
+};
+window.exportChat=function(){
 closeChatMenu();
 var msgs=all.filter(function(m){return m.room==room&&alive(m)&&ts(m)>clearedAt(room)});
-var lines=["LetVibes chat export: "+$("title").innerText,"Exported: "+new Date().toLocaleString(),""];
+var lines=["LetVibes chat export: "+document.getElementById("title").innerText,"Exported: "+new Date().toLocaleString(),""];
 msgs.forEach(function(m){
 var when=m.createdAt?new Date(m.createdAt.seconds*1000).toLocaleString():"";
 var body=m.system?m.text:m.deleted?"Deleted message":m.image?"[Photo] "+(m.text||""):m.audio?"[Voice note]":(m.text||"");
@@ -148,21 +152,31 @@ else{
 var a=document.createElement("a");a.href=URL.createObjectURL(blob);
 a.download="letvibes-chat.txt";a.click();toast("Chat exported");
 }
-}
-function addShortcut(){
+};
+window.addShortcut=function(){
 closeChatMenu();
 var a=stored("shortcuts");
-if(!a.some(function(s){return s.r==room}))a.unshift({r:room,title:$("title").innerText});
+if(!a.some(function(s){return s.r==room}))a.unshift({r:room,title:document.getElementById("title").innerText});
 saveStored("shortcuts",a);
 var p=pins();if(p.indexOf(room)<0){p.push(room);saveStored("pins",p)}
 toast("Shortcut added to Chats");draw();
-}
-function removeShortcut(r){
+};
+window.removeShortcut=function(r){
 saveStored("shortcuts",stored("shortcuts").filter(function(s){return s.r!=r}));
 draw();toast("Shortcut removed");
-}
+};
 
-// Deleted message placeholder
+try{
+db.collection("chatThemes").onSnapshot(function(s){
+themesMap={};s.forEach(function(d){themesMap[d.id]=d.data()});
+applyTheme();
+var tp=document.getElementById("themePage");
+if(tp&&!tp.classList.contains("h"))renderThemes();
+},function(e){console.log("themes listen",e)});
+}catch(e){console.log(e)}
+
+// Overrides, each protected
+try{
 delMsg=function(){
 var id=sel.id;closeMenu();
 showDialog("Delete this message for everyone?",null,"","Delete",function(){
@@ -170,19 +184,25 @@ db.collection("messages").doc(id).update({deleted:true,text:"",image:"",audio:""
 toast("Message deleted");
 });
 };
+}catch(e){}
+try{
 preview=function(l){
 return l?(l.deleted?"🚫 Deleted message":l.image?"📷 Photo":l.audio?"🎤 Voice note":l.text):"Tap to chat";
 };
+}catch(e){}
+try{
 lastMsg=function(r){
 var a=all.filter(function(m){return m.room==r&&!m.system&&!isBlocked(m.uid)&&alive(m)&&ts(m)>clearedAt(r)});
 return a[a.length-1]||null;
 };
+}catch(e){}
+try{
 renderMsgs=function(){
-$("msgs").innerHTML="";var lastDay="";
+var box=document.getElementById("msgs");box.innerHTML="";var lastDay="";
 all.filter(function(m){return m.room==room&&!isBlocked(m.uid)&&alive(m)&&ts(m)>clearedAt(room)}).forEach(function(m){
 var dl=dayLabel(m);
-if(dl!=lastDay){lastDay=dl;var c=document.createElement("div");c.className="day";c.innerText=dl;$("msgs").appendChild(c)}
-if(m.system){var s=document.createElement("div");s.className="sys";s.innerText=m.text;$("msgs").appendChild(s);return}
+if(dl!=lastDay){lastDay=dl;var c=document.createElement("div");c.className="day";c.innerText=dl;box.appendChild(c)}
+if(m.system){var s=document.createElement("div");s.className="sys";s.innerText=m.text;box.appendChild(s);return}
 var d=document.createElement("div");d.className="msg"+(m.uid==uid?" me":"");d.setAttribute("data-id",m.id);
 var h="";if(room=="global"||room.indexOf("group_")==0)h+='<div class="name">@'+m.username+'</div>';
 if(m.deleted)h+='<div class="deleted">🚫 '+(m.uid==uid?"You deleted this message":"This message was deleted")+'</div>';
@@ -197,19 +217,23 @@ h+='<div class="time">'+msgTime(m)+tickFor(m)+'</div>';
 d.innerHTML=h;var txt=d.querySelector(".txt");if(txt)txt.innerText=m.text||"";
 if(m.replyText&&!m.deleted)d.querySelector(".qtxt").innerText=m.replyText;
 d.onclick=function(e){if(e.target.tagName!="AUDIO"&&!m.deleted)openMenu(m,d)};
-$("msgs").appendChild(d);
+box.appendChild(d);
 });
-$("msgs").scrollTop=99999;
-if(!$("chat").classList.contains("h"))localStorage.setItem("seen_"+uid+"_"+room,Math.floor(Date.now()/1000));
+box.scrollTop=99999;
+if(!document.getElementById("chat").classList.contains("h"))
+localStorage.setItem("seen_"+uid+"_"+room,Math.floor(Date.now()/1000));
 };
-
-// Hook into existing open chat + draw for shortcuts
+}catch(e){}
+try{
 var oldOpenC=openC;
 openC=function(r,t){oldOpenC(r,t);applyTheme();};
+}catch(e){}
+try{
 var oldDraw=draw;
 draw=function(){
 oldDraw();
-if(!uid||($("search").value||"").trim())return;
+try{
+if(!uid||(document.getElementById("search").value||"").trim())return;
 var shortcuts=stored("shortcuts");
 if(!shortcuts.length)return;
 var h='<div class="sec">Shortcuts</div><div class="shortRow">';
@@ -218,6 +242,11 @@ h+='<div class="shortChip" onclick="openC(\''+s.r+'\',\''+s.title.replace(/'/g,"
 ' <span onclick="event.stopPropagation();removeShortcut(\''+s.r+'\')">✕</span></div>';
 });
 h+='</div>';
-$("list").innerHTML=h+$("list").innerHTML;
+var list=document.getElementById("list");
+list.innerHTML=h+list.innerHTML;
+}catch(e){}
 };
-alert("end features " + (document.querySelector("#chatMenuWrap .drop") ? "menu found" : "menu NOT found"));
+}catch(e){}
+
+setTimeout(function(){try{toast("Features ready")}catch(e){}},800);
+})();
