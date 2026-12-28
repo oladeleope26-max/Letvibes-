@@ -511,6 +511,7 @@ function openSettings(){closeHomeMenu();refreshSettings();$("home").classList.ad
 function closeSettings(){$("settings").classList.add("h");$("home").classList.remove("h");draw()}
 function refreshSettings(){if(!uid)return;var m=myDoc();
 $("myAv").innerHTML=m.photoUrl?'<img src="'+m.photoUrl+'">':me[0].toUpperCase();
+$("myCover").style.display=m.coverUrl?"block":"none";if(m.coverUrl)$("myCover").src=m.coverUrl;
 $("myName").innerText=m.displayName||me;$("myUser").innerText="@"+me;
 if(document.activeElement!=$("dname"))$("dname").value=m.displayName||"";
 $("hideOnlineState").innerText=m.hideOnline?"On":"Off";$("hidePhotoState").innerText=m.hidePhoto?"On":"Off";
