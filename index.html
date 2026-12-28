@@ -751,4 +751,4 @@ if(!f)return db.collection("users").doc(uid).set({displayName:name},{merge:true}
 shrink(f,200,function(d){db.collection("users").doc(uid).set({displayName:name,photoUrl:d},{merge:true})
 .then(function(){$("photo").value="";toast("Saved")})})}
 function out(){presence(false);auth.signOut()}
-</script></body></html>
+</script><script src="features.js?v=21"></script></body></html>
