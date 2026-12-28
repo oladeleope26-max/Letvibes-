@@ -1,3 +1,4 @@
+alert("features loaded");
 // LetVibes theme + export + shortcut + deleted message features
 var THEMES={
 default:{name:"Default",bg:"linear-gradient(#ece5dd,#ece5dd)",bubble:"#d9fdd3"},
