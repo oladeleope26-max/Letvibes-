@@ -167,6 +167,28 @@ body.dark #auth{background:#0b141a}body.dark .icon svg{stroke:#aebac1}
 </div>
 <input id="photo" type="file" accept="image/*" class="h" onchange="savePhotoAuto()">
 <input id="coverPhoto" type="file" accept="image/*" class="h" onchange="saveCoverAuto()">
+function viewContact(){closeChatMenu();var o=otherUser(),g=curGroup();
+if(!o){if(g)showInfo('<h2>'+g.name+'</h2><p>'+g.members.length+' members</p>');
+else showInfo('<h2>Announcements</h2><p>Only @oladele can post here.</p>');return}
+var p=document.getElementById('profilePage');
+if(!p){p=document.createElement('div');p.id='profilePage';
+p.style.cssText='position:fixed;inset:0;background:#fff;color:#111;z-index:95;overflow:auto';
+document.body.appendChild(p)}
+p.innerHTML='<div style="position:relative;height:230px;background:#00a884">'+
+(o.coverUrl?'<img src="'+o.coverUrl+'" style="width:100%;height:100%;object-fit:cover">':'')+
+'<button onclick="document.getElementById(\'profilePage\').style.display=\'none\'" style="position:absolute;top:14px;left:12px;width:42px;height:42px;border-radius:50%;background:#0008;color:#fff;font-size:20px;padding:0">←</button></div>'+
+'<div style="text-align:center;padding:0 18px 30px">'+
+'<div class="av" style="width:130px;height:130px;font-size:52px;margin:-65px auto 10px;border:5px solid #fff;position:relative">'+
+(o.photoUrl&&!o.hidePhoto?'<img src="'+o.photoUrl+'">':(o.displayName||o.username)[0].toUpperCase())+'</div>'+
+'<h1 style="margin:6px 0;font-size:28px">'+(o.displayName||"@"+o.username)+'</h1>'+
+'<div style="color:#667781;font-size:17px">@'+o.username+'</div>'+
+'<div style="color:#667781;margin-top:6px">'+seenTxt(o)+'</div>'+
+'<div style="display:flex;gap:12px;justify-content:center;margin:24px 0">'+
+'<button onclick="document.getElementById(\'profilePage\').style.display=\'none\'" style="flex:1;max-width:110px;padding:14px 0;border-radius:14px">💬<br>Message</button>'+
+'<button onclick="document.getElementById(\'profilePage\').style.display=\'none\';callUser(\''+o.uid+'\',\''+o.username+'\',\'voice\')" style="flex:1;max-width:110px;padding:14px 0;border-radius:14px">📞<br>Voice</button>'+
+'<button onclick="document.getElementById(\'profilePage\').style.display=\'none\';callUser(\''+o.uid+'\',\''+o.username+'\',\'video\')" style="flex:1;max-width:110px;padding:14px 0;border-radius:14px">📹<br>Video</button></div>'+
+'<div style="text-align:left;border-top:8px solid #f0f2f5;padding-top:16px"><div class="prev">Username</div><b style="font-size:18px">@'+o.username+'</b></div></div>';
+p.style.display='block'}
 <div class="sec">Privacy</div>
 <div class="setItem" onclick="toggleHideOnline()"><div class="mid"><b>Hide online and last seen</b></div><b id="hideOnlineState" style="color:#00a884">Off</b></div>
 <div class="setItem" onclick="toggleHidePhoto()"><div class="mid"><b>Hide profile photo</b></div><b id="hidePhotoState" style="color:#00a884">Off</b></div>
