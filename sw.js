@@ -1,5 +1,5 @@
-const CACHE = "letvibes-v15";
-const FILES = ["./", "./index.html", "./manifest.json", "./icon.svg"];
+const CACHE = "letvibes-v16";
+const FILES = ["./", "./index.html", "./manifest.json", "./icon.svg", "./features.js"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)));
