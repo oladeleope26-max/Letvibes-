@@ -17,13 +17,16 @@
 .navBtn{flex:1;background:transparent;color:#667781;font-size:13px;padding:6px 2px;border-radius:14px}
 .navBtn span{display:block;font-size:22px}
 .navBtn.on{color:#00a884;background:#d9fdd3}
-#callScreen{position:fixed;inset:0;background:#0b141a;color:#fff;z-index:90;display:flex;flex-direction:column;align-items:center;padding:54px 22px 38px;text-align:center}
+#callScreen{position:fixed;inset:0;background:#0b141a;color:#fff;z-index:90;display:flex;flex-direction:column;align-items:center;padding:54px 22px 38px;text-align:center;overflow:hidden}
+#remoteVideo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000}
+#localVideo{position:absolute;top:70px;right:14px;width:105px;height:150px;object-fit:cover;border-radius:14px;border:2px solid #fff;z-index:3;background:#000}
+#callTop,#callAv,#callName,#callState,.callBtns{position:relative;z-index:2;text-shadow:0 1px 5px #000}
 #callAv{width:132px;height:132px;border-radius:50%;background:#00a884;display:flex;align-items:center;justify-content:center;font-size:54px;font-weight:bold;margin:34px 0 20px;overflow:hidden}
 #callAv img{width:100%;height:100%;object-fit:cover}
 #callName{font-size:30px;font-weight:bold}
-#callState{color:#aebac1;margin-top:9px;font-size:17px}
-.callBtns{margin-top:auto;display:flex;gap:34px;align-items:center}
-.callRound{width:68px;height:68px;border-radius:50%;font-size:29px;display:flex;align-items:center;justify-content:center}
+#callState{color:#d1d7db;margin-top:9px;font-size:17px}
+.callBtns{margin-top:auto;display:flex;gap:22px;align-items:center}
+.callRound{width:64px;height:64px;border-radius:50%;font-size:27px;display:flex;align-items:center;justify-content:center}
 #infoBox img{width:100%;border-radius:10px;margin:6px 0}
 #dialog{z-index:80}
 #dialogBox{padding:22px;border-radius:22px}
@@ -48,12 +51,16 @@ body.dark{background:#0b141a;color:#e9edef}body.dark header,body.dark .card,body
 <div id="toast"></div>
 <audio id="remoteAudio" autoplay playsinline></audio>
 <div id="callScreen" class="h">
-<div style="color:#aebac1">LetVibes voice call</div>
+<video id="remoteVideo" class="h" autoplay playsinline></video>
+<video id="localVideo" class="h" autoplay playsinline muted></video>
+<div id="callTop" style="color:#d1d7db">LetVibes voice call</div>
 <div id="callAv">?</div>
 <div id="callName"></div>
 <div id="callState"></div>
 <div class="callBtns">
 <button id="muteBtn" class="callRound h" onclick="toggleMuteCall()" style="background:#2a3942">🎤</button>
+<button id="camBtn" class="callRound h" onclick="toggleCam()" style="background:#2a3942">📹</button>
+<button id="flipBtn" class="callRound h" onclick="flipCam()" style="background:#2a3942">🔄</button>
 <button id="rejectBtn" class="callRound h" onclick="rejectCall()" style="background:#f15c6d">📞</button>
 <button id="acceptBtn" class="callRound h" onclick="acceptCall()" style="background:#25d366">📞</button>
 <button id="endBtn" class="callRound h" onclick="endCall()" style="background:#f15c6d">📞</button>
@@ -121,7 +128,7 @@ body.dark{background:#0b141a;color:#e9edef}body.dark header,body.dark .card,body
 <div id="fwdBottom" class="h"><div class="mid"><b id="fwdNames"></b><div class="prev" id="fwdPreview"></div></div>
 <button class="round" onclick="sendForward()">➤</button></div>
 </div>
-<div id="chat" class="h"><header><button onclick="back()" style="background:transparent;color:inherit;font-size:20px;padding:4px">←</button><div id="headAv" class="av" onclick="headClick()">?</div><div style="flex:1;min-width:0" onclick="viewContact()"><b id="title"></b><div id="sub"></div></div><button id="chatCallBtn" class="dots h" onclick="callFromChat()">📞</button><button class="dots" onclick="toggleChatMenu()">⋮</button></header><div id="msgs" onscroll="closeMenu()"></div>
+<div id="chat" class="h"><header><button onclick="back()" style="background:transparent;color:inherit;font-size:20px;padding:4px">←</button><div id="headAv" class="av" onclick="headClick()">?</div><div style="flex:1;min-width:0" onclick="viewContact()"><b id="title"></b><div id="sub"></div></div><button id="chatVideoBtn" class="dots h" onclick="videoFromChat()">📹</button><button id="chatCallBtn" class="dots h" onclick="callFromChat()">📞</button><button class="dots" onclick="toggleChatMenu()">⋮</button></header><div id="msgs" onscroll="closeMenu()"></div>
 <div id="emojiBar" class="h"></div>
 <div id="replyBar" class="h"><div style="flex:1;min-width:0"><b id="replyName" style="color:#00a884;font-size:13px"></b><div id="replyText" class="prev"></div></div><button onclick="cancelBar()" style="background:transparent;color:inherit;font-size:18px">✕</button></div>
 <div id="readOnly" class="h" style="text-align:center;padding:14px;color:#667781">Only @oladele can post here</div>
@@ -169,7 +176,7 @@ body.dark{background:#0b141a;color:#e9edef}body.dark header,body.dark .card,body
 firebase.initializeApp({apiKey:"AIzaSyB0PZxUfSikzWPwA88eoJTl7v0KEmODemw",authDomain:"letvibes-f21dd.firebaseapp.com",projectId:"letvibes-f21dd",appId:"1:9482536274:web:2e2e65c7cc3d187110668b"});
 var ADMIN="oladele";
 var auth=firebase.auth(),db=firebase.firestore(),sign=true,me="",uid="",room="",users=[],groups=[],reqs=[],friends=[],all=[],stats=[],typers=[],calls=[],sel=null,rec=null,chunks=[],typeTimer=null,replyTo=null,curStatus=null,seenIds=null,callSeen=null,notifRoom="",notifTitle="",audioCtx=null,dialogCb=null,editingId=null,toastTimer=null,fwdSel=[],fwdItems=[];
-var pc=null,localStream=null,currentCallId=null,incomingCall=null,callRole="",callUnsubs=[],pendingCandidates=[],callTimerInt=null,callStart=0,ringInt=null,callMuted=false;
+var pc=null,localStream=null,currentCallId=null,incomingCall=null,callRole="",callUnsubs=[],pendingCandidates=[],callTimerInt=null,callStart=0,ringInt=null,callMuted=false,callType="voice",camOff=false,facing="user";
 db.enablePersistence({synchronizeTabs:true}).catch(function(){});
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
 function $(i){return document.getElementById(i)}
@@ -177,7 +184,7 @@ function toast(msg){$("toast").innerText=msg;$("toast").classList.add("show");
 clearTimeout(toastTimer);toastTimer=setTimeout(function(){$("toast").classList.remove("show")},2600)}
 function shareApp(){
 var url=location.origin+location.pathname;
-var text="Join me on LetVibes 🔥 Chat, status and voice calls. Open this link, tap Install app / Add to Home screen, create your username and add me @"+me;
+var text="Join me on LetVibes 🔥 Chat, status, voice and video calls. Open this link, tap Install app / Add to Home screen, create your username and add me @"+me;
 if(navigator.share){
 navigator.share({title:"LetVibes",text:text,url:url}).catch(function(){})}
 else if(navigator.clipboard&&navigator.clipboard.writeText){
@@ -366,26 +373,33 @@ return '<div class="item" onclick="closePage(\'starredPage\');openC(\''+m.room+'
 function drawCalls(){if(!uid||!$("callsList"))return;
 var h='<div class="sec">Call a friend</div>';var any=false;
 users.forEach(function(u){if(u.uid!=uid&&isFriend(u.uid)&&!isBlocked(u.uid)){any=true;
-h+='<div class="item">'+av(u)+'<div class="mid"><b>@'+u.username+'</b><div class="prev">'+seenTxt(u)+'</div></div><button onclick="callUser(\''+u.uid+'\',\''+u.username+'\')">📞 Call</button></div>'}});
+h+='<div class="item">'+av(u)+'<div class="mid"><b>@'+u.username+'</b><div class="prev">'+seenTxt(u)+'</div></div><button onclick="callUser(\''+u.uid+'\',\''+u.username+'\',\'voice\')">📞</button><button onclick="callUser(\''+u.uid+'\',\''+u.username+'\',\'video\')">📹</button></div>'}});
 if(!any)h+='<div class="item"><div class="mid">No friends yet</div></div>';
 h+='<div class="sec">Recent calls</div>';
 h+=calls.length?calls.slice(0,30).map(function(c){
-var incoming=c.to==uid,name=incoming?c.fromName:c.toName,otherId=incoming?c.from:c.to;
+var incoming=c.to==uid,name=incoming?c.fromName:c.toName,otherId=incoming?c.from:c.to,type=c.type||"voice";
 var when=c.createdAt?new Date(c.createdAt.seconds*1000).toLocaleString([],{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"}):"";
-return '<div class="item" onclick="callUser(\''+otherId+'\',\''+name+'\')"><div class="av">'+(name||"?")[0].toUpperCase()+'</div><div class="mid"><b>@'+name+'</b><div class="prev">'+(incoming?"Incoming":"Outgoing")+(c.status?" • "+c.status:"")+' • '+when+'</div></div><button onclick="event.stopPropagation();callUser(\''+otherId+'\',\''+name+'\')">📞</button></div>'}).join("")
+return '<div class="item" onclick="callUser(\''+otherId+'\',\''+name+'\',\''+type+'\')"><div class="av">'+(name||"?")[0].toUpperCase()+'</div><div class="mid"><b>@'+name+'</b><div class="prev">'+(incoming?"Incoming":"Outgoing")+" "+type+(c.status?" • "+c.status:"")+' • '+when+'</div></div><button onclick="event.stopPropagation();callUser(\''+otherId+'\',\''+name+'\',\''+type+'\')">'+(type=="video"?"📹":"📞")+'</button></div>'}).join("")
 :'<div class="item"><div class="mid">No calls yet</div></div>';
 $("callsList").innerHTML=h}
-function callFromChat(){var o=otherUser();if(o)callUser(o.uid,o.username)}
+function callFromChat(){var o=otherUser();if(o)callUser(o.uid,o.username,"voice")}
+function videoFromChat(){var o=otherUser();if(o)callUser(o.uid,o.username,"video")}
 function setCallUI(name,state,mode){
 var u=users.find(function(x){return x.username==name});
+$("callTop").innerText="LetVibes "+callType+" call";
 $("callAv").innerHTML=u&&u.photoUrl&&!u.hidePhoto?'<img src="'+u.photoUrl+'">':(name||"?")[0].toUpperCase();
+$("callAv").style.display="flex";
 $("callName").innerText="@"+name;
 $("callState").innerText=state;
 $("acceptBtn").classList.toggle("h",mode!="incoming");
 $("rejectBtn").classList.toggle("h",mode!="incoming");
 $("endBtn").classList.toggle("h",mode=="incoming");
-$("muteBtn").classList.toggle("h",mode!="active");
+var active=mode=="active"||mode=="calling";
+$("muteBtn").classList.toggle("h",!active);
+$("camBtn").classList.toggle("h",!(active&&callType=="video"));
+$("flipBtn").classList.toggle("h",!(active&&callType=="video"));
 $("muteBtn").innerText=callMuted?"🔇":"🎤";
+$("camBtn").innerText=camOff?"🚫":"📹";
 $("callScreen").classList.remove("h")}
 function startRing(){stopRing();beep();ringInt=setInterval(beep,1800)}
 function stopRing(){if(ringInt)clearInterval(ringInt);ringInt=null}
@@ -399,23 +413,41 @@ callUnsubs.forEach(function(u){try{u()}catch(e){}});callUnsubs=[];
 if(pc){try{pc.close()}catch(e){}pc=null}
 if(localStream){localStream.getTracks().forEach(function(t){t.stop()});localStream=null}
 $("remoteAudio").srcObject=null;
-currentCallId=null;incomingCall=null;callRole="";pendingCandidates=[];callMuted=false;
+$("remoteVideo").srcObject=null;$("localVideo").srcObject=null;
+$("remoteVideo").classList.add("h");$("localVideo").classList.add("h");
+currentCallId=null;incomingCall=null;callRole="";pendingCandidates=[];callMuted=false;camOff=false;facing="user";
 $("callScreen").classList.add("h");
 if(msg)toast(msg);drawCalls()}
 function setupPc(callRef,role){
 pc=new RTCPeerConnection({iceServers:[
 {urls:"stun:stun.l.google.com:19302"},
-{urls:"stun:stun1.l.google.com:19302"}]});
+{urls:"stun:stun1.l.google.com:19302"},
+{urls:"stun:stun.relay.metered.ca:80"},
+{urls:"turn:global.relay.metered.ca:80",username:"openrelayproject",credential:"openrelayproject"},
+{urls:"turn:global.relay.metered.ca:80?transport=tcp",username:"openrelayproject",credential:"openrelayproject"},
+{urls:"turn:global.relay.metered.ca:443",username:"openrelayproject",credential:"openrelayproject"},
+{urls:"turns:global.relay.metered.ca:443?transport=tcp",username:"openrelayproject",credential:"openrelayproject"},
+{urls:"turn:openrelay.metered.ca:80",username:"openrelayproject",credential:"openrelayproject"},
+{urls:"turn:openrelay.metered.ca:443",username:"openrelayproject",credential:"openrelayproject"}
+]});
 localStream.getTracks().forEach(function(t){pc.addTrack(t,localStream)});
-pc.ontrack=function(e){$("remoteAudio").srcObject=e.streams[0];
-$("remoteAudio").play().catch(function(){})};
+if(callType=="video"){$("localVideo").srcObject=localStream;$("localVideo").classList.remove("h")}
+pc.ontrack=function(e){
+if(callType=="video"){
+$("remoteVideo").srcObject=e.streams[0];
+$("remoteVideo").classList.remove("h");
+$("callAv").style.display="none";
+$("remoteVideo").play().catch(function(){})}
+else{$("remoteAudio").srcObject=e.streams[0];
+$("remoteAudio").play().catch(function(){})}};
 pc.onicecandidate=function(e){if(e.candidate){
 callRef.collection(role=="caller"?"callerCandidates":"calleeCandidates")
 .add(e.candidate.toJSON())}};
 pc.onconnectionstatechange=function(){if(!pc)return;
 if(pc.connectionState=="connected"){stopRing();startCallTimer();
-$("muteBtn").classList.remove("h")}
-if(pc.connectionState=="failed")cleanupCall("Call failed. Try same WiFi first");
+$("muteBtn").classList.remove("h");
+if(callType=="video"){$("camBtn").classList.remove("h");$("flipBtn").classList.remove("h")}}
+if(pc.connectionState=="failed")cleanupCall("Call failed on this network");
 if(pc.connectionState=="disconnected")$("callState").innerText="Reconnecting..."};
 var other=role=="caller"?"calleeCandidates":"callerCandidates";
 var unsub=callRef.collection(other).onSnapshot(function(s){
@@ -426,19 +458,24 @@ else pendingCandidates.push(cand)}})});
 callUnsubs.push(unsub)}
 function flushCandidates(){pendingCandidates.forEach(function(c){
 if(pc)pc.addIceCandidate(c).catch(function(){})});pendingCandidates=[]}
-async function callUser(to,name){
+function mediaFor(type){
+return navigator.mediaDevices.getUserMedia(type=="video"
+?{audio:true,video:{facingMode:facing,width:{ideal:640},height:{ideal:480}}}
+:{audio:true,video:false})}
+async function callUser(to,name,type){
 if(currentCallId)return toast("Already in a call");
 if(!navigator.mediaDevices||!window.RTCPeerConnection)return toast("Calls not supported on this browser");
+callType=type||"voice";
 try{
 setCallUI(name,"Calling...","calling");
-localStream=await navigator.mediaDevices.getUserMedia({audio:true,video:false});
+localStream=await mediaFor(callType);
 var callRef=db.collection("calls").doc();
 currentCallId=callRef.id;callRole="caller";
 setupPc(callRef,"caller");
 var offer=await pc.createOffer();
 await pc.setLocalDescription(offer);
 await callRef.set({from:uid,fromName:me,to:to,toName:name,users:[uid,to],
-type:"voice",status:"ringing",
+type:callType,status:"ringing",
 offer:{type:offer.type,sdp:offer.sdp},
 createdAt:firebase.firestore.FieldValue.serverTimestamp()});
 var unsub=callRef.onSnapshot(async function(doc){
@@ -449,19 +486,19 @@ flushCandidates();$("callState").innerText="Connecting..."}
 if(d.status=="rejected")cleanupCall("Call rejected");
 if(d.status=="ended"&&currentCallId)cleanupCall("Call ended")});
 callUnsubs.push(unsub);
-}catch(e){cleanupCall("Allow microphone permission")}}
-function showIncoming(c){incomingCall=c;currentCallId=c.id;callRole="callee";
-setCallUI(c.fromName,"Incoming voice call","incoming");startRing();
+}catch(e){cleanupCall(callType=="video"?"Allow camera and microphone":"Allow microphone permission")}}
+function showIncoming(c){incomingCall=c;currentCallId=c.id;callRole="callee";callType=c.type||"voice";
+setCallUI(c.fromName,"Incoming "+callType+" call","incoming");startRing();
 var callRef=db.collection("calls").doc(c.id);
 var unsub=callRef.onSnapshot(function(doc){var d=doc.data();
 if(d&&(d.status=="ended"||d.status=="rejected")&&incomingCall)cleanupCall("Call ended")});
 callUnsubs.push(unsub)}
 async function acceptCall(){
 if(!incomingCall)return;
-var c=incomingCall;incomingCall=null;stopRing();
+var c=incomingCall;incomingCall=null;stopRing();callType=c.type||"voice";
 try{
 setCallUI(c.fromName,"Connecting...","active");
-localStream=await navigator.mediaDevices.getUserMedia({audio:true,video:false});
+localStream=await mediaFor(callType);
 var callRef=db.collection("calls").doc(c.id);
 setupPc(callRef,"callee");
 var doc=await callRef.get();var d=doc.data();
@@ -470,7 +507,7 @@ flushCandidates();
 var answer=await pc.createAnswer();
 await pc.setLocalDescription(answer);
 await callRef.update({answer:{type:answer.type,sdp:answer.sdp},status:"accepted"});
-}catch(e){cleanupCall("Allow microphone permission")}}
+}catch(e){cleanupCall(callType=="video"?"Allow camera and microphone":"Allow microphone permission")}}
 function rejectCall(){var id=currentCallId;
 if(id)db.collection("calls").doc(id).update({status:"rejected"}).catch(function(){});
 cleanupCall("Call rejected")}
@@ -481,6 +518,22 @@ function toggleMuteCall(){if(!localStream)return;callMuted=!callMuted;
 localStream.getAudioTracks().forEach(function(t){t.enabled=!callMuted});
 $("muteBtn").innerText=callMuted?"🔇":"🎤";
 toast(callMuted?"Muted":"Unmuted")}
+function toggleCam(){if(!localStream)return;camOff=!camOff;
+localStream.getVideoTracks().forEach(function(t){t.enabled=!camOff});
+$("camBtn").innerText=camOff?"🚫":"📹";
+toast(camOff?"Camera off":"Camera on")}
+async function flipCam(){if(!localStream||callType!="video")return;
+facing=facing=="user"?"environment":"user";
+try{
+var stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing,width:{ideal:640},height:{ideal:480}}});
+var track=stream.getVideoTracks()[0];
+var sender=pc?pc.getSenders().find(function(s){return s.track&&s.track.kind=="video"}):null;
+if(sender)await sender.replaceTrack(track);
+localStream.getVideoTracks().forEach(function(t){t.stop();localStream.removeTrack(t)});
+localStream.addTrack(track);
+$("localVideo").srcObject=localStream;
+toast(facing=="user"?"Front camera":"Back camera");
+}catch(e){toast("Could not flip camera")}}
 function unblock(id){db.collection("users").doc(uid).update({blocked:firebase.firestore.FieldValue.arrayRemove(id)})}
 function closeHomeMenu(){$("homeMenuWrap").classList.add("h")}
 function toggleHomeMenu(){$("homeMenuWrap").classList.toggle("h")}
@@ -568,6 +621,7 @@ $("title").innerText=t;
 ["home","settings","forwardPage","archivePage","starredPage"].forEach(function(id){$(id).classList.add("h")});
 $("chat").classList.remove("h");
 $("chatCallBtn").classList.toggle("h",!otherUser());
+$("chatVideoBtn").classList.toggle("h",!otherUser());
 $("send").style.display=readOnly()?"none":"flex";
 $("readOnly").classList.toggle("h",!readOnly());
 localStorage.setItem("seen_"+uid+"_"+r,Math.floor(Date.now()/1000));renderMsgs();draw();updateSub();updateHead();markRead()}
