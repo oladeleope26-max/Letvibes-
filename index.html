@@ -111,9 +111,8 @@ body.dark #auth{background:#0b141a}body.dark .icon svg{stroke:#aebac1}
 <button id="endBtn" class="callRound h" onclick="endCall()" style="background:#f15c6d">📞</button></div></div>
 <div id="dialog" class="modal h"><div class="box" id="dialogBox"><h3 id="dialogTitle"></h3><input id="dialogInput"><div id="dialogOpts"></div>
 <div class="row"><button onclick="closeDialog()">Cancel</button><button id="dialogOk" onclick="dialogYes()">OK</button></div></div></div>
-<div id="auth"><div class="card"><h1 style="color:#00a884">LetVibes</h1><p id="mode">Create account</p>
-<input id="user" placeholder="Username (no space)"><input id="email" type="email" placeholder="Email"><input id="pass" type="password" placeholder="Password">
-<button id="btn" onclick="go()">Sign Up</button><p onclick="tog()" id="tog" style="color:#00a884">Already have account? Login</p><p id="err" style="color:#f15c6d"></p></div></div>
+<div id="auth"><h2>Chat</h2><input id="user" placeholder="Username (no space)"><input id="email" type="email" placeholder="Email"><input id="pass" type="password" placeholder="Password">
+<button id="btn" onclick="go()">Create account</button><p id="tog" onclick="tog()">Already have account? Login</p><p id="forgot" onclick="forgotPass()" style="color:#00a884;display:none">Forgot password?</p><p id="err"></p></div>
 <div id="home" class="h">
 <header id="homeHead"><button id="addPlus" onclick="addFriendTap()" aria-label="Add friend">+</button><b id="appTitle" style="flex:1;font-size:25px;color:#00a884;margin-left:4px">LetVibes</b>
 <button class="dots" onclick="document.getElementById('statusPhoto').click()">📷</button>
