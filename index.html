@@ -784,7 +784,7 @@ if(recCancel)return;
 var blob=new Blob(chunks,{type:rec.mimeType||"audio/webm"});
 if(blob.size>700000)return toast("Voice too long");
 var r=new FileReader();r.onload=function(){
-var m=withReply({room:room,audio:r.result,text:"",username:me,uid:uid,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+var m=withReply({room:room,audio:r.result,dur:recSec, text:"",username:me,uid:uid,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
 cancelBar();db.collection("messages").add(m)};
 r.readAsDataURL(blob)};
 rec.start();vBar();
