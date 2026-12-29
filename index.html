@@ -710,7 +710,7 @@ if(m.reactions&&Object.values(m.reactions).length)h+='<div>'+Object.values(m.rea
 h+='<div class="time">'+(starred().indexOf(m.id)>-1?"★ ":"")+(m.edited?"edited ":"")+msgTime(m)+tickFor(m)+'</div>';
 d.innerHTML=h;d.querySelector(".txt").innerText=m.text||"";
 if(m.replyText)d.querySelector(".qtxt").innerText=m.replyText;
-d.onclick=function(e){if(e.target.tagName!="AUDIO")openMenu(m,d)};$("msgs").appendChild(d)});
+d.onclick=function(e){if(e.target.tagName!="AUDIO")openMenu(m,d)}; var sx=0;d.ontouchstart=function(e){sx=e.touches[0].clientX};d.ontouchmove=function(e){var dx=e.touches[0].clientX-sx;if(dx>0&&dx<90)d.style.transform='translateX('+dx+'px)'};d.ontouchend=function(e){var dx=e.changedTouches[0].clientX-sx;d.style.transform='';if(dx>60)setTimeout(function(){sel=m;startReply()},80)};$("msgs").appendChild(d)});
 $("msgs").scrollTop=99999;
 if(!$("chat").classList.contains("h"))localStorage.setItem("seen_"+uid+"_"+room,Math.floor(Date.now()/1000))}
 function closeMenu(){$("menu").classList.add("h")}
