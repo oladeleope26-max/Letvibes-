@@ -293,9 +293,7 @@ s.onclick=function(){$("text").value+=e;toggleSend();$("text").focus()};$("emoji
 function toggleEmoji(){$("emojiBar").classList.toggle("h")}
 function toggleSend(){$("roundBtn").innerHTML=$("text").value.trim()?SENDICON:MIC}toggleSend();
 function roundClick(){$("text").value.trim()?send(new Event("submit")):voice()}
-function tog(){sign=!sign;$("btn").innerText=sign?"Sign Up":"Login";
-$("mode").innerText=sign?"Create account":"Welcome back";
-$("tog").innerText=sign?"Already have account? Login":"No account? Sign Up";$("err").innerText=""}
+function tog(){sign=!sign;$("btn").innerText=sign?"Sign Up":"Login";$("mode").innerText=sign?"Create account":"Welcome back";$("tog").innerText=sign?"Already have account? Login":"No account? Sign Up";$("err").innerText="";$("email").style.display=sign?"":"none";$("forgot").style.display=sign?"none":""}
 function go(){var u=$("user").value.trim().toLowerCase(),p=$("pass").value;
 if(!/^[a-z0-9_]+$/.test(u)||u.length<3)return $("err").innerText="Username: letters, numbers, _ only, at least 3";
 if(p.length<6)return $("err").innerText="Password at least 6 characters";$("err").innerText="Loading...";
