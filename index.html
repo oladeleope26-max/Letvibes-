@@ -804,6 +804,16 @@ if(rec.state=="recording"){rec.pause();document.getElementById("vp").innerText="
 else if(rec.state=="paused"){rec.resume();document.getElementById("vp").innerText="❚❚"}}
 function vDel(){recCancel=true;if(rec&&rec.state!="inactive")rec.stop()}
 function vSend(){if(rec&&rec.state!="inactive")rec.stop()}
+function vPlay(el){var a=el.parentNode.querySelector("audio");
+document.querySelectorAll("audio").forEach(function(x){if(x!=a){x.pause();var p=x.parentNode.querySelector("span");if(p)p.innerText="▶"}});
+if(a.paused){a.play();el.innerText="❚❚"}else{a.pause();el.innerText="▶"}}
+function vFmt(s){return Math.floor(s/60)+":"+("0"+Math.floor(s%60)).slice(-2)}
+function vMeta(a){if(isFinite(a.duration))a.parentNode.querySelector(".vdur").innerText=vFmt(a.duration)}
+function vTime(a){if(!isFinite(a.duration)||!a.duration)return;
+var bars=a.parentNode.querySelectorAll(".vwave span"),n=Math.floor(a.currentTime/a.duration*bars.length);
+bars.forEach(function(b,i){b.style.background=i<n?"#fff":"rgba(255,255,255,.45)"});
+a.parentNode.querySelector(".vdur").innerText=vFmt(a.currentTime)}
+function vEnd(a){a.parentNode.querySelector("span").innerText="▶";vMeta(a)}
 function grp(){showDialog("New group","","Group name","Create",function(v){
 if(v.trim())db.collection("groups").add({name:v.trim(),createdBy:uid,members:[uid]})
 .then(function(){toast("Group created")})})}
