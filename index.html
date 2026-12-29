@@ -523,6 +523,7 @@ $("blockedBox").innerHTML=h}
 function saveNameAuto(){db.collection("users").doc(uid).update({displayName:$("dname").value.trim()}).then(function(){toast("Name saved")})}
 function savePhotoAuto(){var f=$("photo").files[0];$("photo").value="";if(!f)return;
 shrink(f,200,function(d){db.collection("users").doc(uid).update({photoUrl:d}).then(function(){toast("Profile photo saved")})})}
+function viewPhoto(s){var d=document.createElement('div');d.style.cssText='position:fixed;inset:0;background:#000;z-index:9999;display:flex;align-items:center;justify-content:center';d.innerHTML='<img src="'+s+'" style="max-width:100%;max-height:100%">';d.onclick=function(){d.remove()};document.body.appendChild(d)}
 function viewContact(){closeChatMenu();var o=otherUser(),g=curGroup();
 if(!o){if(g)showInfo('<h2>'+g.name+'</h2><p>'+g.members.length+' members</p>');
 else showInfo('<h2>Announcements</h2><p>Only @oladele can post here.</p>');return}
