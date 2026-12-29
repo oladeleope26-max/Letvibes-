@@ -772,20 +772,38 @@ var m=withReply({room:room,image:data,text:cap.trim(),username:me,uid:uid,
 createdAt:firebase.firestore.FieldValue.serverTimestamp()});cancelBar();db.collection("messages").add(m)})})}
 function sendPhoto(){doPhoto($("chatPhoto").files[0]);$("chatPhoto").value=""}
 function sendPhoto2(){doPhoto($("chatCam").files[0]);$("chatCam").value=""}
-function voice(){if(readOnly()||blockedCheck())return;
-if(rec&&rec.state=="recording"){rec.stop();return}
+var recStream=null,recSec=0,recTimer=null,recCancel=false;
+function voice(){if(rec&&rec.state!="inactive")return;
 navigator.mediaDevices.getUserMedia({audio:true}).then(function(stream){
-chunks=[];rec=new MediaRecorder(stream,{audioBitsPerSecond:16000});
+recStream=stream;chunks=[];recSec=0;recCancel=false;
+rec=new MediaRecorder(stream);
 rec.ondataavailable=function(e){chunks.push(e.data)};
-rec.onstop=function(){toggleSend();stream.getTracks().forEach(function(t){t.stop()});
+rec.onstop=function(){clearInterval(recTimer);var b=document.getElementById("vbar");if(b)b.remove();
+toggleSend();stream.getTracks().forEach(function(t){t.stop()});
+if(recCancel)return;
 var blob=new Blob(chunks,{type:rec.mimeType||"audio/webm"});
 if(blob.size>700000)return toast("Voice too long");
 var r=new FileReader();r.onload=function(){
-var m=withReply({room:room,audio:r.result,text:"",username:me,uid:uid,
-createdAt:firebase.firestore.FieldValue.serverTimestamp()});cancelBar();db.collection("messages").add(m)};
+var m=withReply({room:room,audio:r.result,text:"",username:me,uid:uid,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+cancelBar();db.collection("messages").add(m)};
 r.readAsDataURL(blob)};
-rec.start();$("roundBtn").innerText="⏹";toast("Recording... tap stop to send")})
-.catch(function(){toast("Allow microphone permission")})}
+rec.start();vBar();
+recTimer=setInterval(function(){if(rec.state!="recording")return;recSec++;
+document.getElementById("vt").innerText="0:"+("0"+recSec).slice(-2);
+var w=document.getElementById("vw"),s=document.createElement("span");
+s.style.cssText="width:3px;border-radius:2px;background:#8696a0;height:"+(6+Math.random()*22)+"px";
+w.appendChild(s);if(w.children.length>28)w.removeChild(w.firstChild);
+if(recSec>=60)vSend()},1000);
+}).catch(function(){toast("Allow microphone permission")})}
+function vBar(){var d=document.createElement("div");d.id="vbar";
+d.style.cssText="position:fixed;left:8px;right:8px;bottom:8px;height:58px;background:#1f2c34;border-radius:29px;display:flex;align-items:center;gap:10px;padding:0 8px 0 16px;z-index:99;color:#fff";
+d.innerHTML='<span onclick="vDel()" style="font-size:20px">🗑️</span><span style="color:red">●</span><span id="vt">0:00</span><div id="vw" style="flex:1;display:flex;align-items:center;gap:2px;overflow:hidden;height:34px"></div><span id="vp" onclick="vPause()" style="font-size:18px">❚❚</span><span onclick="vSend()" style="background:#00a884;width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:20px">➤</span>';
+document.body.appendChild(d)}
+function vPause(){if(!rec)return;
+if(rec.state=="recording"){rec.pause();document.getElementById("vp").innerText="▶"}
+else if(rec.state=="paused"){rec.resume();document.getElementById("vp").innerText="❚❚"}}
+function vDel(){recCancel=true;if(rec&&rec.state!="inactive")rec.stop()}
+function vSend(){if(rec&&rec.state!="inactive")rec.stop()}
 function grp(){showDialog("New group","","Group name","Create",function(v){
 if(v.trim())db.collection("groups").add({name:v.trim(),createdBy:uid,members:[uid]})
 .then(function(){toast("Group created")})})}
