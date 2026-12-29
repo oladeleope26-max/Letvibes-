@@ -470,10 +470,11 @@ function flushC(){pendingCandidates.forEach(function(c){if(pc)pc.addIceCandidate
 function mediaFor(t){return navigator.mediaDevices.getUserMedia(t=="video"?{audio:true,video:{facingMode:facing,width:{ideal:640},height:{ideal:480}}}:{audio:true})}
 async function callUser(to,name,type){if(currentCallId)return toast("Already in a call");callType=type||"voice";
 try{setCallUI(name,"Calling...","calling");localStream=await mediaFor(callType);
-var ref=db.collection("calls").doc();currentCallId=ref.id;setupPc(ref,"caller");
+var ref=db.collection("calls").doc();currentCallId=ref.id;
+await ref.set({from:uid,fromName:me,to:to,toName:name,users:[uid,to],type:callType,status:"ringing",createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+setupPc(ref,"caller");
 var offer=await pc.createOffer();await pc.setLocalDescription(offer);
-await ref.set({from:uid,fromName:me,to:to,toName:name,users:[uid,to],type:callType,status:"ringing",
-offer:{type:offer.type,sdp:offer.sdp},createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+await ref.update({offer:{type:offer.type,sdp:offer.sdp}});
 callUnsubs.push(ref.onSnapshot(async function(doc){var d=doc.data();if(!d)return;
 if(d.answer&&pc&&!pc.currentRemoteDescription){await pc.setRemoteDescription(new RTCSessionDescription(d.answer));flushC();$("callState").innerText="Connecting..."}
 if(d.status=="rejected")cleanupCall("Call rejected");
