@@ -535,7 +535,7 @@ p.innerHTML='<div style="position:relative;height:230px;background:#00a884">'+
 '<button onclick="document.getElementById(\'profilePage\').style.display=\'none\'" style="position:absolute;top:14px;left:12px;width:42px;height:42px;border-radius:50%;background:#0008;color:#fff;font-size:20px;padding:0">←</button></div>'+
 '<div style="text-align:center;padding:0 18px 30px">'+
 '<div class="av" style="width:130px;height:130px;font-size:52px;margin:-65px auto 10px;border:5px solid #fff;position:relative">'+
-(o.photoUrl&&!o.hidePhoto?'<img src="'+o.photoUrl+'">':(o.displayName||o.username)[0].toUpperCase())+'</div>'+
+(o.photoUrl&&!o.hidePhoto?'<img src="'+o.photoUrl+'"  onclick="viewPhoto(this.src)">':(o.displayName||o.username)[0].toUpperCase())+'</div>'+
 '<h1 style="margin:6px 0;font-size:28px">'+(o.displayName||"@"+o.username)+'</h1>'+
 '<div style="color:#667781;font-size:17px">@'+o.username+'</div>'+
 '<div style="color:#667781;margin-top:6px">'+seenTxt(o)+'</div>'+
