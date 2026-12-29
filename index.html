@@ -651,11 +651,19 @@ if(!hits.length)return toast("No message found");toast(hits.length+" found");
 var el=document.querySelector('[data-id="'+hits[hits.length-1].id+'"]');
 if(el){el.scrollIntoView({block:"center"});el.style.outline="3px solid #25d366";
 setTimeout(function(){el.style.outline=""},2500)}})}
-function mediaList(){closeChatMenu();var msgs=all.filter(function(m){return m.room==room&&alive(m)});
-var imgs=msgs.filter(function(m){return m.image}),links=[];
-msgs.forEach(function(m){var f=(m.text||"").match(/https?:\/\/\S+/g);if(f)links=links.concat(f)});
-showInfo('<h3>Media, links and docs</h3>'+(imgs.length?imgs.map(function(m){return '<img src="'+m.image+'" style="width:100%;border-radius:10px">'}).join(""):'<p>No media yet</p>')+
-'<h4>Links</h4>'+(links.length?links.map(function(l){return '<p><a href="'+l+'" target="_blank">'+l+'</a></p>'}).join(""):'<p>No links yet</p>'))}
+function mediaList(t){closeChatMenu();t=t||0;var o=document.getElementById('mld');if(o)o.remove();
+var msgs=all.filter(function(m){return m.room==room&&alive(m)});
+var imgs=msgs.filter(function(m){return m.image});
+var docs=msgs.filter(function(m){return m.file||m.doc});
+var links=[];msgs.forEach(function(m){var f=(m.text||"").match(/https?:\/\/\S+/g);if(f)f.forEach(function(l){links.push(l)})});
+var tab=function(n,label){return '<div onclick="mediaList('+n+')" style="flex:1;text-align:center;padding:14px 0;font-weight:600;color:'+(t==n?'#25d366':'#8696a0')+';border-bottom:3px solid '+(t==n?'#25d366':'transparent')+'">'+label+'</div>'};
+var body='';
+if(t==0)body=imgs.length?'<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:2px">'+imgs.map(function(m){return '<img src="'+m.image+'" onclick="viewPhoto(this.src)" style="width:100%;aspect-ratio:1;object-fit:cover">'}).join("")+'</div>':'<div style="text-align:center;padding:80px 30px;color:#8696a0"><div style="font-size:60px">🖼️</div><h3 style="color:#e9edef">No media</h3><p>Photos and videos you exchange will appear here.</p></div>';
+if(t==1)body=docs.length?docs.map(function(m){return '<a href="'+(m.file||m.doc)+'" target="_blank" style="display:flex;gap:14px;align-items:center;padding:14px 18px;color:#e9edef;text-decoration:none"><span style="font-size:28px">📄</span>'+(m.fileName||m.name||'Document')+'</a>'}).join(""):'<div style="text-align:center;padding:80px 30px;color:#8696a0"><div style="font-size:60px">📄</div><h3 style="color:#e9edef">No docs</h3><p>Documents you exchange will appear here.</p></div>';
+if(t==2)body=links.length?links.map(function(l){return '<a href="'+l+'" target="_blank" style="display:flex;gap:14px;align-items:center;padding:14px 18px;color:#53bdeb;word-break:break-all"><span style="font-size:24px">🔗</span>'+l+'</a>'}).join(""):'<div style="text-align:center;padding:80px 30px;color:#8696a0"><div style="font-size:60px">🔗</div><h3 style="color:#e9edef">No links</h3><p>Links you exchange will appear here.</p></div>';
+var d=document.createElement('div');d.id='mld';d.style.cssText='position:fixed;inset:0;background:#0b141a;z-index:9998;overflow:auto;color:#e9edef;font-family:sans-serif';
+d.innerHTML='<div style="background:#1f2c34;position:sticky;top:0"><div style="display:flex;align-items:center;gap:18px;padding:16px"><span onclick="document.getElementById(\'mld\').remove()" style="font-size:22px">←</span><b style="font-size:19px">Media, links and docs</b></div><div style="display:flex">'+tab(0,'Media')+tab(1,'Docs')+tab(2,'Links')+'</div></div>'+body;
+document.body.appendChild(d)}
 function toggleMute(){var a=stored("muted"),i=a.indexOf(room);i>-1?a.splice(i,1):a.push(room);
 saveStored("muted",a);closeChatMenu();draw();toast(isMuted(room)?"Muted":"Unmuted")}
 function disappearing(){closeChatMenu();
