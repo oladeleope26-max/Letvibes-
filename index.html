@@ -449,7 +449,7 @@ function setupPc(ref,role){pc=new RTCPeerConnection({iceServers:[
 {urls:"turn:global.relay.metered.ca:80",username:"c3b641cc5c1d93dcd59d00bc",credential:"F03i49KHR+Q06HRp"},
 {urls:"turn:global.relay.metered.ca:80?transport=tcp",username:"c3b641cc5c1d93dcd59d00bc",credential:"F03i49KHR+Q06HRp"},
 {urls:"turn:global.relay.metered.ca:443",username:"c3b641cc5c1d93dcd59d00bc",credential:"F03i49KHR+Q06HRp"},
-{urls:"turns:global.relay.metered.ca:443?transport=tcp",username:"c3b641cc5c1d93dcd59d00bc",credential:"F03i49KHR+Q06HRp "}]});
+{urls:"turns:global.relay.metered.ca:443?transport=tcp",username:"c3b641cc5c1d93dcd59d00bc",credential:"F03i49KHR+Q06HRp"}]});
 localStream.getTracks().forEach(function(t){pc.addTrack(t,localStream)});
 if(callType=="video"){$("localVideo").srcObject=localStream;$("localVideo").classList.remove("h")}
 pc.ontrack=function(e){if(callType=="video"){$("remoteVideo").srcObject=e.streams[0];
