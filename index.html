@@ -828,7 +828,7 @@ function out(){presence(false);auth.signOut()}
 (function () {
   const VAPID_KEY = "BNnuGiLc0kocIdzU9r5YfdLsDeHAcGwdHmWjT8ZAfq9GOfbSq0s536nku-LcyX4-5YGJZg9fvNWZRm68sThbXp4";
   
-const WORKER_URL = "https://frosty-smoke-b58a.oluwatobilolaopeyemi.workers.dev";
+const WORKER_URL = "https://soft-dew-735a.oluwatobilolaopeyemi.workers.dev";
   window.notifyUser = async function (toUid, title, body, type, chatId) {
     try {
       const snap = await firebase.firestore().collection("users").doc(toUid).get();
