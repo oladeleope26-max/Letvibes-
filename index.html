@@ -823,3 +823,54 @@ shrink(f,200,function(d){db.collection("users").doc(uid).set({displayName:name,p
 .then(function(){$("photo").value="";toast("Saved")})})}
 function out(){presence(false);auth.signOut()}
 </script><script src="features.js?v=21"></script></body></html>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js"></script>
+<script>
+(function () {
+  const VAPID_KEY = "BNnuGiLc0kocIdzU9r5YfdLsDeHAcGwdHmWjT8ZAfq9GOfbSq0s536nku-LcyX4-5YGJZg9fvNWZRm68sThbXp4";
+  const WORKER_URL = "WORKER_URL_HERE";
+
+  window.notifyUser = async function (toUid, title, body, type, chatId) {
+    try {
+      const snap = await firebase.firestore().collection("users").doc(toUid).get();
+      const token = snap.exists && snap.data().fcmToken;
+      if (!token) return;
+      await fetch(WORKER_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token, title, body, type: type || "message", chatId: chatId || "" })
+      });
+    } catch (e) { console.log("notify failed", e); }
+  };
+
+  firebase.auth().onAuthStateChanged(async (user) => {
+    if (!user || !("Notification" in window)) return;
+    try {
+      const permission = await Notification.requestPermission();
+      if (permission !== "granted") return;
+      const reg = await navigator.serviceWorker.register("./sw.js");
+      const token = await firebase.messaging().getToken({ vapidKey: VAPID_KEY, serviceWorkerRegistration: reg });
+      if (token) {
+        await firebase.firestore().collection("users").doc(user.uid).set(
+          { fcmToken: token }, { merge: true }
+        );
+        console.log("FCM token saved");
+      }
+    } catch (e) { console.log("FCM setup failed", e); }
+  });
+
+  firebase.messaging().onMessage((payload) => {
+    const d = payload.data || {};
+    if (document.visibilityState === "visible") return;
+    navigator.serviceWorker.ready.then((reg) => {
+      reg.showNotification(d.title || "LetVibes", {
+        body: d.body || "",
+        icon: "./icon-192.png",
+        tag: d.type === "call" ? "incoming-call" : (d.chatId || "message"),
+        renotify: true,
+        requireInteraction: d.type === "call",
+        vibrate: d.type === "call" ? [500, 200, 500] : [200]
+      });
+    });
+  });
+})();
+</script>
